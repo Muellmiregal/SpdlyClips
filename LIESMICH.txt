@@ -1,0 +1,57 @@
+﻿SPDLYCLIPS 2.1.1
+Autor: SpeedDenis
+Dieses Programm wurde mit KI generiert.
+
+INSTALLIEREN
+1. Falls das alte Spdly 1.x läuft: im Infobereich beenden.
+2. ZIP entpacken. Python 3.13 oder 3.14 (64 Bit) muss installiert sein:
+   https://www.python.org/downloads/windows/
+3. "Installieren.bat" doppelklicken und warten, bis "Fertig" erscheint.
+SpdlyClips liegt danach im Startmenü, auf dem Desktop und unter
+Windows-Einstellungen > Apps > Installierte Apps. Einstellungen und Clips aus Version 1.x
+werden übernommen. Den entpackten Ordner und den alten Spdly-Ordner kannst du dann löschen.
+(Prüfe vorher, ob du im alten Ordner eigene Clips gespeichert hast.)
+Lässt Windows die selbst gebaute EXE nicht zu, installiert sich SpdlyClips automatisch über Python.
+
+LIVE
+Zeigt genau das Bild und die Tonspuren, die gerade aufgenommen werden. F10 speichert einen Clip.
+Das Fenster kannst du schließen, SpdlyClips läuft im Infobereich weiter.
+
+CLIPS
+Alle Clips nach Tagen sortiert, mit Suche und Filter nach Spiel. Klick öffnet das Schnittfenster,
+Rechtsklick zeigt Umbenennen, Löschen (Papierkorb) und den Ordner.
+
+SCHNEIDEN
+- Goldene Griffe ziehen oder "Anfang hier" und "Ende hier" benutzen.
+- Tasten: Leertaste abspielen, Pfeile einzelne Bilder, I Anfang, O Ende, Esc zurück.
+- Tonspuren einzeln an- und ausschalten oder in der Lautstärke ändern.
+- Effekte: Tempo (Zeitlupe), Zoom, Text und Musik. Balken verschieben oder an den Rändern ziehen.
+- Marken: F9 markiert beim Spielen einen Moment. Im Schnittfenster springst du mit M dorthin.
+- "Für Discord" speichert die Auswahl unter dem Upload-Limit und kopiert sie. In Discord Strg+V.
+- "Als neuen Clip speichern" lässt das Original unverändert.
+- Mehrere Clips verbinden: auf der Seite "Clips" auf "Zusammenfügen" klicken.
+- Lade nur Clips mit Musik hoch, die du verwenden darfst.
+
+UPDATES
+SpdlyClips sucht automatisch auf github.com/Muellmiregal/SpdlyClips nach neuen Versionen
+und erkennt auch eine neue SpdlyClips.zip im Downloads-Ordner (sofort suchen:
+Einstellungen > Allgemein > "Nach Updates suchen") und zeigt links "Update auf ...".
+Es wird nichts ohne deinen Klick installiert.
+
+GUT ZU WISSEN
+- Zu jedem Clip entsteht ein Ordner mit den Tonspuren als WAV, etwa 6 MB pro Spur und halbe
+  Minute. Ausschalten: Einstellungen > Tonspuren.
+- Clips bis 15 Sekunden sind bildgenau. Längere können bis zu 0,5 Sekunden länger sein.
+- Nach dem Start muss sich der Puffer erst füllen. Vorher ist der Clip kürzer.
+- Spiele im exklusiven Vollbild können schwarz bleiben. Nutze "Randloses Fenster".
+- Ruckelt das Spiel: Einstellungen > Bild > 30 FPS oder 1280 x 720.
+- Eigene Tonspuren pro Programm brauchen Windows 11. Mehrere Browser-Tabs teilen sich eine Spur.
+- Nimm Gespräche mit anderen nur auf, wenn sie einverstanden sind.
+  Einstellungen > Tonspuren > "Discord mit aufnehmen" schaltet die Discord-App ganz ab.
+
+DEINSTALLIEREN
+Windows-Einstellungen > Apps, oder Einstellungen > Allgemein > "SpdlyClips deinstallieren".
+Clips und eigene Dateien bleiben erhalten, Python auch.
+
+SpdlyClips nutzt unter anderem FFmpeg (GPL), Qt/PySide6 (LGPL), RNNoise, ProcTap, OpenCV
+und windows-capture. Gibst du die EXE weiter, gelten auch deren Lizenzen.

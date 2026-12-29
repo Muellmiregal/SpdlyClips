@@ -1,0 +1,15 @@
+# SpdlyClips - Clip-Programm für Windows
+# Autor: SpeedDenis
+# KI-generiert: Dieses Programm wurde mit KI generiert.
+PySide6-Essentials>=6.6
+numpy>=1.26
+opencv-python>=4.9
+windows-capture>=2.0
+mss>=9
+PyAudioWPatch>=0.2.12.7
+webrtcvad-wheels>=2.0.14
+soxr>=0.5
+imageio-ffmpeg>=0.6
+pycaw>=20240210
+comtypes>=1.4
+psutil>=5.9

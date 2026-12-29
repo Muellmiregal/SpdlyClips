@@ -1,0 +1,18 @@
+# SpdlyClips - Autor: SpeedDenis - KI-generiert
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(2, 1, 1, 0), prodvers=(2, 1, 1, 0), mask=0x3f, flags=0x0, OS=0x40004,
+                    fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable("040704B0", [
+      StringStruct("CompanyName", "SpeedDenis"),
+      StringStruct("FileDescription", "SpdlyClips"),
+      StringStruct("FileVersion", "2.1.1"),
+      StringStruct("InternalName", "SpdlyClips"),
+      StringStruct("LegalCopyright", "© 2026 SpeedDenis"),
+      StringStruct("OriginalFilename", "SpdlyClips.exe"),
+      StringStruct("ProductName", "SpdlyClips"),
+      StringStruct("ProductVersion", "2.1.1"),
+      StringStruct("Comments", "KI-generiert")])]),
+    VarFileInfo([VarStruct("Translation", [1031, 1200])])
+  ]
+)
