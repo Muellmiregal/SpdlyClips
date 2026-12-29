@@ -67,12 +67,23 @@ class AudioEngine:
         self._tap = None
         self._warned = set()
         self.system_level = -90.0
-        self.apps = AppAudio(cfg, self._write_app, self.ring_seconds, self._warn)
+        self.apps = AppAudio(cfg, self._write_app, self.ring_seconds, self._warn, self._note_discord)
+        self._discord = []                               # Aufnahmezeiten, zu denen Discord lief
         self._threads = [threading.Thread(target=self._process_loop, daemon=True),
                          threading.Thread(target=self._device_loop, daemon=True)]
 
     def ring_seconds(self):
         return self.cfg["clip_seconds"] + 25
+
+    def _note_discord(self):
+        clock = self.clock
+        at = clock.at(time.perf_counter()) if clock else None
+        if at is not None:
+            self._discord = [t for t in self._discord if at - 340 < t <= at] + [at]
+
+    def _exclude_discord(self, start, seconds):
+        """Der fertige PC-Ton darf nur benutzt werden, wenn Discord in der ganzen Zeit nicht lief."""
+        return not self.cfg["discord_audio"] and any(start - 5 <= t <= start + seconds + 5 for t in self._discord)
 
     def _rings(self):
         return [self.system_ring, self.mic_ring] + [t.ring for t in self.apps.snapshot()]
@@ -95,6 +106,7 @@ class AudioEngine:
     def set_clock(self, clock):
         """Neue Aufnahme: Ringpuffer leeren und neue Zeitachse verwenden."""
         self.clock = None
+        self._discord = []
         time.sleep(0.03)
         for ring in self._rings():
             with ring._lock:
@@ -317,8 +329,10 @@ class AudioEngine:
         silent = np.zeros((1, 1), np.int16)
         apps = [t for t in self.apps.snapshot() if self.apps.allowed(t.name)] if use_sys else []
 
+        exclude = self._exclude_discord(start, seconds)
+
         def pc_sound(p, n):
-            if self.cfg["discord_audio"]:
+            if not exclude:
                 return self.system_ring.read(p, n)
             # Ohne Discord: Mix aus den einzelnen Programmen statt aus dem fertigen PC-Ton
             total = np.zeros((n, 2), np.int32)
@@ -345,7 +359,7 @@ class AudioEngine:
                 return lambda p, n: np.clip(sum(r.read(p, n).astype(np.int32) for r in rings),
                                             -32768, 32767).astype(np.int16)
             jobs += [(name, app_render(rings)) for name, rings in sorted(groups.items())]
-            if use_sys and self.cfg["discord_audio"] and (missing or not groups):
+            if use_sys and not exclude and (missing or not groups):
                 jobs.append(("PC-Ton gesamt", self.system_ring.read))
         out = []
         for i, (name, render) in enumerate(jobs):

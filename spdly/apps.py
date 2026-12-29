@@ -161,7 +161,8 @@ class AppTrack:
 class AppAudio:
     """Verwaltet die Spuren aller Programme mit Tonausgabe."""
 
-    def __init__(self, cfg, write, ring_seconds, warn):
+    def __init__(self, cfg, write, ring_seconds, warn, on_discord=lambda: None):
+        self.on_discord = on_discord
         self.cfg, self.write_app, self.ring_seconds, self.warn = cfg, write, ring_seconds, warn
         self.tracks = []
         self.lock = threading.Lock()
@@ -188,6 +189,15 @@ class AppAudio:
     def allowed(self, name):
         return self.cfg["discord_audio"] or name != "Discord"
 
+    @staticmethod
+    def discord_running():
+        """Läuft die Discord-App? Im Zweifel ja, damit nichts ungewollt aufgenommen wird."""
+        import psutil
+        try:
+            return any((p.info["name"] or "").lower().startswith("discord") for p in psutil.process_iter(["name"]))
+        except Exception:
+            return True
+
     def _loop(self):
         if not win.IS_WIN:
             return
@@ -195,6 +205,8 @@ class AppAudio:
         comtypes.CoInitialize()
         errors = 0
         while not self._stop.is_set():
+            if self.discord_running():
+                self.on_discord()
             try:
                 self.update(list_sessions() if self.active() else {})
                 errors = 0

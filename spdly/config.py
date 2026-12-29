@@ -32,8 +32,10 @@ DEFAULTS = {
     "split_tracks": True,
     "tracks_as_files": True,
     "discord_mb": 20,                # Upload-Limit für „Für Discord“
-    "schema": 3,
-    "discord_audio": True,
+    "schema": 4,
+    "discord_audio": False,          # erst nach ausdrücklicher Auswahl
+    "auto_update": False,            # fragt GitHub, daher nur mit Zustimmung
+    "notice": 0,                     # zuletzt bestätigter Hinweis
     "autostart": True,
     "output_dir": "",
     "game_folders": True,
@@ -90,6 +92,7 @@ class Config:
             if loaded.get("schema") != DEFAULTS["schema"]:
                 if loaded.get("schema") is None:
                     loaded.pop("tracks_as_files", None)  # seit 2.1 standardmäßig an
+                loaded.pop("discord_audio", None)        # wird seit 2.1.2 einmal ausdrücklich gefragt
                 if not loaded.get("update_repo"):
                     loaded.pop("update_repo", None)      # seit 2.1.1 voreingestellt
                 loaded.pop("schema", None)

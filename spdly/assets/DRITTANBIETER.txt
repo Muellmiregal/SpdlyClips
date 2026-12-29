@@ -1,0 +1,47 @@
+SPDLYCLIPS: LIZENZEN UND HINWEISE
+
+SpdlyClips ist ein kostenloses Hobbyprojekt von SpeedDenis und wurde mit KI generiert.
+Du darfst es privat kostenlos nutzen. Es kommt ohne Gewähr. Die gesetzliche Haftung, etwa für
+Vorsatz und grobe Fahrlässigkeit, bleibt davon unberührt.
+
+VERWENDETE SOFTWARE
+SpdlyClips.zip enthält keine fremden Programme. Bei der Installation lädt dein PC sie direkt von
+den Anbietern (PyPI). Jedes steht unter seiner eigenen Lizenz:
+
+  FFmpeg (mit x264)        GPL Version 3          https://ffmpeg.org
+  imageio-ffmpeg           BSD-2-Clause           https://github.com/imageio/imageio-ffmpeg
+  Qt / PySide6, shiboken6  LGPL Version 3         https://www.qt.io, https://code.qt.io
+  soxr                     LGPL Version 2.1+      https://github.com/dofuuz/python-soxr
+  OpenCV                   Apache 2.0             https://opencv.org
+  PyAudioWPatch            Apache 2.0             https://github.com/s0d3s/PyAudioWPatch
+  pyrnnoise                Apache 2.0             https://github.com/pengzhendong/pyrnnoise
+  RNNoise                  BSD-3-Clause           https://github.com/xiph/rnnoise
+  NumPy                    BSD-3-Clause u. a.     https://numpy.org
+  psutil                   BSD-3-Clause           https://github.com/giampaolo/psutil
+  windows-capture          MIT                    https://github.com/NiiightmareXD/windows-capture
+  ProcTap (proc-tap)       MIT                    https://pypi.org/project/proc-tap
+  webrtcvad-wheels         MIT                    https://pypi.org/project/webrtcvad-wheels
+  mss, comtypes, pycaw     MIT                    https://pypi.org
+  PyInstaller              GPL 2+ mit Ausnahme    https://pyinstaller.org
+  Python                   PSF-Lizenz             https://www.python.org
+
+WEITERGEBEN
+Gib nur die SpdlyClips.zip weiter, nicht die auf deinem PC gebaute SpdlyClips.exe. Die enthält
+FFmpeg und Qt. Wer sie verteilt, muss deren Lizenzen einhalten, unter anderem Lizenztexte
+beilegen und den Quellcode von FFmpeg zugänglich machen.
+
+AUFNEHMEN UND TEILEN
+- Private Gespräche nur aufnehmen, wenn alle Beteiligten vorher einverstanden sind (§ 201 StGB).
+- Musik, Streams, Videos und Spiele gehören ihren Rechteinhabern. Beachte deren Regeln, bevor
+  du Clips veröffentlichst.
+- Zeigt ein Clip Namen, Chats oder Stimmen anderer, frage vor dem Hochladen nach.
+
+DATENSCHUTZ
+SpdlyClips sammelt keine Daten und hat keine Werbung. Clips und Einstellungen bleiben auf deinem PC.
+Bei der Installation lädt dein PC Pakete von PyPI. Suchst du auf GitHub nach Updates (automatisch
+nur, wenn du es einschaltest), erhalten GitHub und beim Herunterladen dessen Server deine
+IP-Adresse. https://docs.github.com/site-policy/privacy-policies
+
+MARKEN
+Discord, Minecraft, NVIDIA, AMD, Intel, Windows, Google Chrome und andere Namen gehören ihren
+Inhabern. SpdlyClips steht in keiner Verbindung zu ihnen und wird nicht von ihnen unterstützt.

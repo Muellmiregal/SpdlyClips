@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, QRectF, QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
                                QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QMainWindow, QMenu, QMessageBox, QPushButton, QRadioButton, QSizePolicy, QSlider, QSpinBox, QStackedWidget,
+                               QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSizePolicy, QSlider, QSpinBox, QStackedWidget,
                                QSystemTrayIcon, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import APP_NAME, AUTHOR, VERSION, updater, win
@@ -94,6 +94,50 @@ def play_sound(path, wait=False):
             winsound.PlaySound(str(path), winsound.SND_FILENAME | (0 if wait else winsound.SND_ASYNC))
         except RuntimeError:
             pass
+
+
+NOTICE = 1
+THIRD_PARTY = ASSETS / "DRITTANBIETER.txt"
+
+
+class Notice(QDialog):
+    """Einmaliger Hinweis vor der ersten Aufnahme. Nichts ist vorausgewählt, was andere betrifft."""
+
+    def __init__(self, parent, cfg):
+        super().__init__(parent)
+        self.setWindowTitle(f"{APP_NAME}: Bevor es losgeht")
+        self.setWindowIcon(app_icon())
+        self.setMinimumWidth(560)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(26, 22, 26, 20)
+        col.setSpacing(12)
+        title = QLabel("Gespräche aufnehmen")
+        title.setObjectName("head")
+        text = QLabel("Private Gespräche darfst du in Deutschland nur aufnehmen, wenn alle Beteiligten vorher einverstanden "
+                      "sind. Sonst kann das strafbar sein (§ 201 StGB). Das gilt schon für die Aufnahme, nicht erst für "
+                      "das Teilen, und auch für Sprachchats im Spiel oder im Browser.")
+        text.setWordWrap(True)
+        self.without = QRadioButton("Discord-App nicht aufnehmen")
+        self.with_ = QRadioButton("Discord-App aufnehmen. Ich hole vorher das Einverständnis von allen ein.")
+        self.without.setChecked(True)
+        head = QLabel("Updates")
+        head.setObjectName("head")
+        self.updates = QCheckBox("Automatisch auf GitHub nach neuen Versionen suchen")
+        self.updates.setChecked(cfg["auto_update"])
+        info = QLabel("Dabei erhält GitHub (USA) deine IP-Adresse. SpdlyClips selbst sammelt keine Daten. Aufnahmen "
+                      "bleiben auf deinem PC. Beides kannst du in den Einstellungen ändern.")
+        info.setObjectName("dim")
+        info.setWordWrap(True)
+        ok = QPushButton("Verstanden")
+        ok.setObjectName("primary")
+        ok.clicked.connect(self.accept)
+        for w in (title, text, self.without, self.with_):
+            col.addWidget(w)
+        col.addSpacing(6)
+        for w in (head, self.updates, info):
+            col.addWidget(w)
+        col.addSpacing(8)
+        col.addWidget(ok, 0, Qt.AlignmentFlag.AlignRight)
 
 
 class Bridge(QObject):
@@ -462,6 +506,8 @@ class MainWindow(QMainWindow):
         row.addWidget(self.update_check)
         row.addWidget(self.update_text, 1)
         form.addRow("Updates", row)
+        self.auto_update = self._check("Automatisch auf GitHub suchen (GitHub erhält dabei deine IP-Adresse)", "auto_update")
+        form.addRow("", self.auto_update)
         repo = QLineEdit(self.cfg["update_repo"])
         repo.setPlaceholderText("Optional: GitHub-Projekt, z. B. name/projekt")
         repo.editingFinished.connect(lambda: self.a.change("update_repo", repo.text().strip().removeprefix(
@@ -473,6 +519,9 @@ class MainWindow(QMainWindow):
         row.addWidget(remove)
         row.addStretch(1)
         form.addRow("Entfernen", row)
+        about = QPushButton("Über SpdlyClips und Lizenzen")
+        about.clicked.connect(self.a.about)
+        row.insertWidget(1, about)
         return page
 
     def _tab_source(self):
@@ -528,8 +577,9 @@ class MainWindow(QMainWindow):
         row.addLayout(self._slider("system_volume", 0, 200, lambda v: f"{v} %", 5), 1)
         col.addLayout(row)
         col.addWidget(self._check("Eigene Tonspur für Mikrofon und jedes Programm", "split_tracks"))
-        col.addWidget(self._check("Discord mit aufnehmen", "discord_audio"))
-        col.addWidget(self._hint("Nimm andere nur auf, wenn sie einverstanden sind. Ist Discord aus, fehlt es im ganzen "
+        self.discord_check = self._check("Discord mit aufnehmen", "discord_audio")
+        col.addWidget(self.discord_check)
+        col.addWidget(self._hint("Nimm andere nur auf, wenn alle vorher einverstanden sind (§ 201 StGB). Ist Discord aus, fehlt es im ganzen "
                                  "Clip. Das gilt für die Discord-App, nicht für Discord im Browser."))
         col.addWidget(self._check("Tonspuren zusätzlich als WAV-Dateien speichern", "tracks_as_files"))
         col.addWidget(self._hint("Spur 1 enthält immer alles zusammen, damit der Clip überall normal abspielbar ist. "
@@ -816,12 +866,23 @@ class SpdlyApp:
         self.update_timer.start(30 * 60 * 1000)
         QTimer.singleShot(20000, self.check_updates)
 
+    def show_notice(self):
+        """Fragt einmal nach Discord und Updates. Bis dahin bleibt Discord aus der Aufnahme heraus."""
+        if self.cfg["notice"] >= NOTICE:
+            return
+        d = Notice(self.window, self.cfg)
+        if d.exec() != QDialog.DialogCode.Accepted:
+            return                                         # nächster Start fragt erneut
+        self.window.discord_check.setChecked(d.with_.isChecked())
+        self.window.auto_update.setChecked(d.updates.isChecked())
+        self.change("notice", NOTICE)
+
     # ---------- Updates ----------
     def check_updates(self, manual=False):
         if self._updating:
             return
         folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
-        repo = self.cfg["update_repo"]
+        repo = self.cfg["update_repo"] if manual or self.cfg["auto_update"] else ""
         if manual:
             self.window.update_check.setEnabled(False)
             self.window.update_text.setText("Suche läuft …")
@@ -977,13 +1038,27 @@ class SpdlyApp:
                   QLabel("Dieses Programm wurde mit KI generiert.")):
             w.setAlignment(Qt.AlignmentFlag.AlignCenter)
             col.addWidget(w)
+        lic = QPushButton("Lizenzen und Hinweise")
+        lic.clicked.connect(self.licenses)
         ok = QPushButton("Schließen")
         ok.clicked.connect(d.accept)
         col.addSpacing(10)
+        col.addWidget(lic)
         col.addWidget(ok)
         self._about = d
         d.show()
         d.raise_()
+
+    def licenses(self):
+        d = QDialog(self._about)
+        d.setWindowTitle(f"{APP_NAME}: Lizenzen und Hinweise")
+        d.resize(680, 520)
+        col = QVBoxLayout(d)
+        view = QPlainTextEdit(THIRD_PARTY.read_text("utf-8"))
+        view.setReadOnly(True)
+        view.setStyleSheet(f"background: {BG}; border: 1px solid {LINE}; font-family: Consolas, monospace;")
+        col.addWidget(view)
+        d.exec()
 
     def closed_to_tray(self):
         if not self._told_tray:
@@ -1106,8 +1181,10 @@ def run(cfg):
             QTimer.singleShot(0, lambda: handle(text))
         sock.close()
     server.newConnection.connect(incoming)
-    if "--minimiert" not in sys.argv:
+    if "--minimiert" not in sys.argv or cfg["notice"] < NOTICE:
         app.show()
+    if command != "deinstallieren":
+        QTimer.singleShot(400, app.show_notice)
     if command == "deinstallieren":
         QTimer.singleShot(300, app.uninstall)
     code = qt.exec()

@@ -15,9 +15,18 @@ Clip-Programm für Windows 11: Taste drücken, und die letzten Sekunden sind ges
 2. Unter [Releases](../../releases/latest) die `SpdlyClips.zip` herunterladen und entpacken.
 3. `Installieren.bat` starten und warten, bis „Fertig!“ erscheint.
 
-Alles Weitere steht in [LIESMICH.txt](LIESMICH.txt). Neue Versionen zeigt SpdlyClips selbst an.
+Alles Weitere steht in [LIESMICH.txt](LIESMICH.txt).
 
-Nimm Gespräche mit anderen nur auf, wenn sie einverstanden sind.
+## Rechtliches und Datenschutz
+
+- **Gespräche:** Nimm private Gespräche nur auf, wenn alle Beteiligten vorher einverstanden sind (in Deutschland § 201 StGB). Die Discord-App wird erst aufgenommen, wenn du es ausdrücklich erlaubst.
+- **Inhalte:** Beachte die Rechte an Musik, Streams und Spielen, bevor du Clips veröffentlichst.
+- **Datenschutz:** SpdlyClips sammelt keine Daten. Aufnahmen bleiben auf deinem PC. Automatisch nach Updates sucht es nur, wenn du es einschaltest. Dabei erhält GitHub deine IP-Adresse.
+- **Nutzung:** Privat kostenlos und ohne Gewähr. Die gesetzliche Haftung bleibt unberührt.
+- **Weitergeben:** Bitte nur die `SpdlyClips.zip`, nicht die selbst gebaute EXE.
+- **Marken:** SpdlyClips steht in keiner Verbindung zu Discord, Minecraft oder anderen genannten Marken.
+
+Lizenzen der verwendeten Software: [LIZENZEN_UND_HINWEISE.txt](LIZENZEN_UND_HINWEISE.txt)
 
 ---
 

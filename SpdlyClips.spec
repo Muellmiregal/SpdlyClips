@@ -4,7 +4,7 @@
 import importlib.util
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_all, collect_data_files
+from PyInstaller.utils.hooks import collect_all, collect_data_files, copy_metadata
 
 datas = [("spdly/assets", "spdly/assets")] + collect_data_files("imageio_ffmpeg", include_py_files=False)
 binaries, hidden = [], ["comtypes.stream", "_webrtcvad"]
@@ -17,6 +17,14 @@ for pkg in ("windows_capture", "pyaudiowpatch", "soxr"):
 for pkg, pattern in (("pyrnnoise", "rnnoise.dll"), ("proctap", "_native*.pyd")):
     folder = importlib.util.find_spec(pkg).submodule_search_locations[0]
     datas += [(str(f), "spdly/native") for f in Path(folder).glob(pattern)]
+
+# Lizenztexte der Pakete beilegen
+for pkg in ("PySide6-Essentials", "shiboken6", "soxr", "opencv-python", "PyAudioWPatch", "pyrnnoise", "numpy", "psutil",
+            "windows-capture", "proc-tap", "webrtcvad-wheels", "mss", "comtypes", "pycaw", "imageio-ffmpeg"):
+    try:
+        datas += copy_metadata(pkg)
+    except Exception:
+        pass
 
 a = Analysis(["main.py"], datas=datas, binaries=binaries, hiddenimports=hidden,
              excludes=["tkinter", "matplotlib", "PIL", "scipy", "pyrnnoise", "proctap"])

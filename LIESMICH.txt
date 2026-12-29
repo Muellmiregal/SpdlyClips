@@ -1,4 +1,4 @@
-﻿SPDLYCLIPS 2.1.1
+﻿SPDLYCLIPS 2.1.2
 Autor: SpeedDenis
 Dieses Programm wurde mit KI generiert.
 
@@ -33,8 +33,8 @@ SCHNEIDEN
 - Lade nur Clips mit Musik hoch, die du verwenden darfst.
 
 UPDATES
-SpdlyClips sucht automatisch auf github.com/Muellmiregal/SpdlyClips nach neuen Versionen
-und erkennt auch eine neue SpdlyClips.zip im Downloads-Ordner (sofort suchen:
+Auf Wunsch sucht SpdlyClips automatisch auf github.com/Muellmiregal/SpdlyClips nach neuen
+Versionen. Es erkennt auch eine neue SpdlyClips.zip im Downloads-Ordner (sofort suchen:
 Einstellungen > Allgemein > "Nach Updates suchen") und zeigt links "Update auf ...".
 Es wird nichts ohne deinen Klick installiert.
 
@@ -46,12 +46,11 @@ GUT ZU WISSEN
 - Spiele im exklusiven Vollbild können schwarz bleiben. Nutze "Randloses Fenster".
 - Ruckelt das Spiel: Einstellungen > Bild > 30 FPS oder 1280 x 720.
 - Eigene Tonspuren pro Programm brauchen Windows 11. Mehrere Browser-Tabs teilen sich eine Spur.
-- Nimm Gespräche mit anderen nur auf, wenn sie einverstanden sind.
-  Einstellungen > Tonspuren > "Discord mit aufnehmen" schaltet die Discord-App ganz ab.
+- Nimm Gespräche nur auf, wenn alle vorher einverstanden sind (§ 201 StGB). Discord wird erst
+  aufgenommen, wenn du es erlaubst: Einstellungen > Tonspuren > "Discord mit aufnehmen".
 
 DEINSTALLIEREN
 Windows-Einstellungen > Apps, oder Einstellungen > Allgemein > "SpdlyClips deinstallieren".
 Clips und eigene Dateien bleiben erhalten, Python auch.
 
-SpdlyClips nutzt unter anderem FFmpeg (GPL), Qt/PySide6 (LGPL), RNNoise, ProcTap, OpenCV
-und windows-capture. Gibst du die EXE weiter, gelten auch deren Lizenzen.
+Lizenzen, Datenschutz und rechtliche Hinweise: LIZENZEN_UND_HINWEISE.txt
