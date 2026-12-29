@@ -38,7 +38,7 @@ Shot "gestartet"
 Get-ChildItem "$env:APPDATA\SpdlyClips" | Out-Host
 if (Test-Path "$env:APPDATA\SpdlyClips\fehler.txt") { Get-Content "$env:APPDATA\SpdlyClips\fehler.txt" }
 Check ((Running) -eq 1) "SpdlyClips läuft nach der Installation"
-Check (-not (Get-ItemProperty $run).SpdlyClips) "Kein Autostart ohne Zustimmung"
+Check (-not (Get-ItemProperty $run -ErrorAction SilentlyContinue).SpdlyClips) "Kein Autostart ohne Zustimmung"
 
 function Press-F10 {
   $vorher = @(Get-ChildItem $clips -Recurse -Filter *.mp4).Count
@@ -80,7 +80,7 @@ Check ($uhr.Elapsed.TotalSeconds -lt 60) "Deinstallation hängt nicht"
 Check (Test-Path "$app\meins.txt") "Eigene Datei bleibt"
 Check (Test-Path $clip) "Clips bleiben"
 Check (-not (Test-Path "$env:APPDATA\SpdlyClips")) "Einstellungen entfernt"
-Check (-not (Get-ItemProperty $run).SpdlyClips) "Autostart entfernt"
+Check (-not (Get-ItemProperty $run -ErrorAction SilentlyContinue).SpdlyClips) "Autostart entfernt"
 
 # ---------- Variante mit Python ----------
 function PyIds { @(Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" | Where-Object { $_.CommandLine -like "*SpdlyClips\main.py*" } | ForEach-Object ProcessId) }
