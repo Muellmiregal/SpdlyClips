@@ -1,17 +1,14 @@
-﻿SPDLYCLIPS 2.1.2
+﻿SPDLYCLIPS 2.2.0
 Autor: SpeedDenis
 Dieses Programm wurde mit KI generiert.
 
 INSTALLIEREN
-1. Falls das alte Spdly 1.x läuft: im Infobereich beenden.
-2. ZIP entpacken. Python 3.13 oder 3.14 (64 Bit) muss installiert sein:
-   https://www.python.org/downloads/windows/
-3. "Installieren.bat" doppelklicken und warten, bis "Fertig" erscheint.
-SpdlyClips liegt danach im Startmenü, auf dem Desktop und unter
-Windows-Einstellungen > Apps > Installierte Apps. Einstellungen und Clips aus Version 1.x
-werden übernommen. Den entpackten Ordner und den alten Spdly-Ordner kannst du dann löschen.
-(Prüfe vorher, ob du im alten Ordner eigene Clips gespeichert hast.)
-Lässt Windows die selbst gebaute EXE nicht zu, installiert sich SpdlyClips automatisch über Python.
+1. SpdlyClips-Setup-2.2.0.exe von https://github.com/Muellmiregal/SpdlyClips/releases/latest laden.
+2. Doppelklicken und installieren. Python oder andere Programme brauchst du nicht.
+Warnt Windows vor einem unbekannten Herausgeber: "Weitere Informationen" > "Trotzdem ausführen".
+Das liegt an der fehlenden, kostenpflichtigen Signatur. Nennt Windows eine konkrete Bedrohung,
+brich ab. Eine aktive Smart App Control kann das Setup ganz blockieren.
+Ein Update von 2.1 behält Einstellungen und Clips.
 
 LIVE
 Zeigt genau das Bild und die Tonspuren, die gerade aufgenommen werden. F10 speichert einen Clip.
@@ -33,10 +30,9 @@ SCHNEIDEN
 - Lade nur Clips mit Musik hoch, die du verwenden darfst.
 
 UPDATES
-Auf Wunsch sucht SpdlyClips automatisch auf github.com/Muellmiregal/SpdlyClips nach neuen
-Versionen. Es erkennt auch eine neue SpdlyClips.zip im Downloads-Ordner (sofort suchen:
-Einstellungen > Allgemein > "Nach Updates suchen") und zeigt links "Update auf ...".
-Es wird nichts ohne deinen Klick installiert.
+Neue Versionen erscheinen links im Programm als "Update auf ...". Ein Klick lädt und installiert
+sie. Es wird nichts ohne deinen Klick installiert. Automatisch auf GitHub gesucht wird nur, wenn
+du es erlaubst: Einstellungen > Allgemein. Sofort suchen: "Nach Updates suchen".
 
 GUT ZU WISSEN
 - Zu jedem Clip entsteht ein Ordner mit den Tonspuren als WAV, etwa 6 MB pro Spur und halbe
@@ -51,6 +47,6 @@ GUT ZU WISSEN
 
 DEINSTALLIEREN
 Windows-Einstellungen > Apps, oder Einstellungen > Allgemein > "SpdlyClips deinstallieren".
-Clips und eigene Dateien bleiben erhalten, Python auch.
+Clips und eigene Dateien bleiben erhalten.
 
 Lizenzen, Datenschutz und rechtliche Hinweise: LIZENZEN_UND_HINWEISE.txt

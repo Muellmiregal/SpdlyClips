@@ -209,8 +209,8 @@ def is_fullscreen(hwnd):
                for m in list_monitors())
 
 
-def product_name(path):
-    """Produktname aus den Dateieigenschaften einer .exe."""
+def product_name(path, entry="ProductName"):
+    """Produktname (oder ein anderer Eintrag) aus den Dateieigenschaften einer .exe."""
     size = version.GetFileVersionInfoSizeW(path, None)
     if not size:
         return ""
@@ -223,7 +223,7 @@ def product_name(path):
         words = ctypes.cast(ptr, ctypes.POINTER(wt.WORD))
         langs = [f"{words[i]:04x}{words[i + 1]:04x}" for i in range(0, n.value // 2 - 1, 2)]
     for lang in langs + ["040904b0", "040904e4", "000004b0"]:
-        if version.VerQueryValueW(data, f"\\StringFileInfo\\{lang}\\ProductName", ctypes.byref(ptr),
+        if version.VerQueryValueW(data, f"\\StringFileInfo\\{lang}\\{entry}", ctypes.byref(ptr),
                                   ctypes.byref(n)) and n.value and ptr.value:
             text = ctypes.wstring_at(ptr.value).strip()
             if text:
@@ -271,6 +271,16 @@ class Hotkey:
             user32.PostThreadMessageW(self._tid, 0x0012, 0, 0)
             self._thread.join(2)
         self._thread = None
+
+
+def shell_run(path, arguments):
+    """Startet eine Datei wie per Doppelklick, damit Windows seine eigenen Prüfungen durchführt."""
+    fn = ctypes.windll.shell32.ShellExecuteW
+    fn.restype = ctypes.c_void_p
+    fn.argtypes = [ctypes.c_void_p] + [ctypes.c_wchar_p] * 4 + [ctypes.c_int]
+    code = fn(None, "open", str(path), arguments, None, 1) or 0
+    if code <= 32:
+        raise OSError("Windows hat den Start verhindert oder du hast ihn abgebrochen.")
 
 
 def _folder(csidl):

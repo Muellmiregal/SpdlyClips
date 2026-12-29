@@ -11,9 +11,12 @@ Clip-Programm für Windows 11: Taste drücken, und die letzten Sekunden sind ges
 
 ## Installieren
 
-1. [Python 3.13 oder 3.14 (64 Bit)](https://www.python.org/downloads/windows/) installieren.
-2. Unter [Releases](../../releases/latest) die `SpdlyClips.zip` herunterladen und entpacken.
-3. `Installieren.bat` starten und warten, bis „Fertig!“ erscheint.
+1. Unter [Releases](../../releases/latest) die Datei `SpdlyClips-Setup-….exe` herunterladen.
+2. Doppelklicken und installieren. Es wird nichts weiter benötigt.
+
+Warnt Windows vor einem unbekannten Herausgeber, liegt das an der fehlenden Signatur: „Weitere Informationen“ > „Trotzdem ausführen“. Eine aktive Smart App Control kann das Setup blockieren.
+
+Updates installierst du danach direkt im Programm.
 
 Alles Weitere steht in [LIESMICH.txt](LIESMICH.txt).
 
@@ -23,8 +26,12 @@ Alles Weitere steht in [LIESMICH.txt](LIESMICH.txt).
 - **Inhalte:** Beachte die Rechte an Musik, Streams und Spielen, bevor du Clips veröffentlichst.
 - **Datenschutz:** SpdlyClips sammelt keine Daten. Aufnahmen bleiben auf deinem PC. Automatisch nach Updates sucht es nur, wenn du es einschaltest. Dabei erhält GitHub deine IP-Adresse.
 - **Nutzung:** Privat kostenlos und ohne Gewähr. Die gesetzliche Haftung bleibt unberührt.
-- **Weitergeben:** Bitte nur die `SpdlyClips.zip`, nicht die selbst gebaute EXE.
+- **Weitergeben:** Bitte den Link zu den [Releases](../../releases/latest) teilen. Dort liegen auch Lizenzen und Quellcode.
 - **Marken:** SpdlyClips steht in keiner Verbindung zu Discord, Minecraft oder anderen genannten Marken.
+
+## Selbst bauen
+
+Windows, Python 3.13 und [Inno Setup 6](https://jrsoftware.org/isinfo.php). Die Schritte stehen in [.github/workflows/bauen.yml](.github/workflows/bauen.yml).
 
 Lizenzen der verwendeten Software: [LIZENZEN_UND_HINWEISE.txt](LIZENZEN_UND_HINWEISE.txt)
 

@@ -12,7 +12,7 @@ from PySide6.QtCore import QObject, QRectF, QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
                                QFileDialog, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QRadioButton, QSizePolicy, QSlider, QSpinBox, QStackedWidget,
+                               QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QSizePolicy, QSlider, QSpinBox, QStackedWidget,
                                QSystemTrayIcon, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import APP_NAME, AUTHOR, VERSION, updater, win
@@ -152,6 +152,7 @@ class Bridge(QObject):
     marked = Signal()
     update_found = Signal(object, str, bool)
     update_ready = Signal(object, object)
+    update_progress = Signal(float)
 
 
 class LevelBar(QWidget):
@@ -833,6 +834,7 @@ class SpdlyApp:
         b.marked.connect(self._marked)
         b.update_found.connect(self._update_found)
         b.update_ready.connect(self._update_ready)
+        b.update_progress.connect(self._update_progress)
         self.tray = QSystemTrayIcon(app_icon())
         self.tray.setToolTip(APP_NAME)
         menu = QMenu()
@@ -898,8 +900,8 @@ class SpdlyApp:
             w.update_button.setText(f"Update auf {update.version}")
             w.update_text.setText(f"Version {VERSION}. Neu: {update.version}, gefunden über {update.source}.")
         elif manual:
-            w.update_text.setText(error or f"Version {VERSION} ist aktuell. Neue ZIP-Dateien im Downloads-Ordner "
-                                           "werden automatisch erkannt.")
+            w.update_text.setText(error or f"Version {VERSION} ist aktuell. Ein neues Setup im Downloads-Ordner "
+                                           "wird automatisch erkannt.")
 
     def offer_update(self):
         u = self.update
@@ -909,7 +911,7 @@ class SpdlyApp:
         box.setWindowTitle(f"{APP_NAME}: Update")
         box.setText(f"Version {u.version} jetzt installieren?")
         box.setInformativeText(f"Quelle: {u.path or u.url}\n\n{APP_NAME} wird dabei beendet und danach neu gestartet. "
-                               "Einstellungen und Clips bleiben. Das dauert ein paar Minuten.\n\n"
+                               "Einstellungen und Clips bleiben erhalten.\n\n"
                                "Installiere nur Updates, deren Herkunft du kennst.")
         yes = box.addButton("Installieren", QMessageBox.ButtonRole.AcceptRole)
         box.addButton("Später", QMessageBox.ButtonRole.RejectRole)
@@ -919,22 +921,55 @@ class SpdlyApp:
         self._updating = True
         self.window.update_button.setEnabled(False)
         self.window.update_button.setText("Wird vorbereitet …")
+        self._progress = d = QDialog(self.window)
+        d.setWindowTitle(f"{APP_NAME}: Update")
+        d.setMinimumWidth(420)
+        col = QVBoxLayout(d)
+        col.setContentsMargins(26, 22, 26, 22)
+        col.setSpacing(14)
+        logo = QLabel()
+        logo.setPixmap(QPixmap(str(ASSETS / "spdly-logo-512.png")).scaled(
+            72, 72, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._progress_text = QLabel(f"Version {u.version} wird geladen")
+        self._progress_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._progress_bar = QProgressBar()
+        self._progress_bar.setRange(0, 1000)
+        self._progress_bar.setTextVisible(False)
+        for w in (logo, self._progress_text, self._progress_bar):
+            col.addWidget(w)
+        d.show()
 
         def work():
             try:
-                self.bridge.update_ready.emit(updater.prepare(u), None)
+                self.bridge.update_ready.emit(updater.prepare(u, self.bridge.update_progress.emit), None)
             except Exception as e:
                 self.bridge.update_ready.emit(None, e)
         threading.Thread(target=work, daemon=True).start()
 
-    def _update_ready(self, bat, error):
+    def _update_progress(self, value):
+        self._progress_bar.setValue(int(value * 1000))
+        self._progress_text.setText(f"Version {self.update.version} wird geladen: {int(value * 100)} %")
+
+    def _update_ready(self, path, error):
         if not error:
             try:
-                updater.install(bat)                       # beendet SpdlyClips, sobald alles bereit ist
+                updater.install(path, self.update.path is not None)     # beendet und ersetzt SpdlyClips
                 self.window.update_button.setText("Wird installiert …")
+                self._progress_bar.setValue(1000)
+                self._progress_text.setText("Wird installiert. SpdlyClips startet gleich neu.")
+                QTimer.singleShot(180000, self._update_stuck)
                 return
             except OSError as e:
                 error = e
+        self._update_failed(error)
+
+    def _update_stuck(self):
+        """Läuft SpdlyClips nach drei Minuten noch, wurde das Setup abgebrochen oder blockiert."""
+        self._update_failed("Die Installation wurde nicht gestartet. Vielleicht hat Windows sie blockiert.")
+
+    def _update_failed(self, error):
+        self._progress.close()
         self._updating = False
         self.window.update_button.setEnabled(True)
         self.window.update_button.setText(f"Update auf {self.update.version}")
@@ -1097,7 +1132,7 @@ class SpdlyApp:
         box.setText(f"{APP_NAME} wirklich deinstallieren?")
         box.setInformativeText("Entfernt werden das Programm, deine Einstellungen, der Puffer und der Autostart.\n\n"
                                f"Deine Clips bleiben erhalten:\n{self.cfg['output_dir']}\n\n"
-                               "Python bleibt ebenfalls installiert.")
+                               "Eigene Dateien im Programmordner bleiben auch erhalten.")
         yes = box.addButton("Deinstallieren", QMessageBox.ButtonRole.DestructiveRole)
         no = box.addButton("Abbrechen", QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(no)

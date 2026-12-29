@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files, copy_metadata
 
-datas = [("spdly/assets", "spdly/assets")] + collect_data_files("imageio_ffmpeg", include_py_files=False)
+datas = [("spdly/assets", "spdly/assets"), ("licenses", "licenses")] + collect_data_files("imageio_ffmpeg", include_py_files=False)
 binaries, hidden = [], ["comtypes.stream", "_webrtcvad"]
 for pkg in ("windows_capture", "pyaudiowpatch", "soxr"):
     d, b, h = collect_all(pkg)

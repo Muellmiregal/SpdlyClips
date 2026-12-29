@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .config import cache_dir, data_dir
 
-PROJECT = ("main.py", "installieren.py", "SpdlyClips.spec", "requirements.txt", "version_info.txt", "LIESMICH.txt", "LIZENZEN_UND_HINWEISE.txt", "Installieren.bat",
+PROJECT = ("main.py", "installieren.py", "SpdlyClips.spec", "Setup.iss", "requirements.txt", "version_info.txt", "LIESMICH.txt", "LIZENZEN_UND_HINWEISE.txt", "Installieren.bat",
            "spdly", "__pycache__", ".venv", "build", "dist")
 PACKED = ("SpdlyClips.exe", "_internal")
 VIDEO = (".mp4", ".wav")
@@ -95,7 +95,20 @@ def remove_entries():
     win.set_app_entry(None)
 
 
+def uninstaller():
+    """Deinstallationsprogramm des Setups, falls SpdlyClips damit installiert wurde."""
+    if not getattr(sys, "frozen", False):
+        return None
+    found = sorted(Path(sys.executable).resolve().parent.glob("unins*.exe"))
+    return found[-1] if found else None
+
+
 def launch(clip_dir):
+    setup = uninstaller()
+    if setup:
+        subprocess.Popen(f'"{setup}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART', cwd=tempfile.gettempdir(),
+                         creationflags=0x08000000)
+        return
     text, env = script(*plan(clip_dir), os.getpid())
     fd, name = tempfile.mkstemp(prefix="spdly_entfernen_", suffix=".bat")
     with os.fdopen(fd, "wb") as f:

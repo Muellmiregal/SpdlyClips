@@ -1,0 +1,70 @@
+# SpdlyClips - Autor: SpeedDenis - KI-generiert
+# Baut und testet SpdlyClips auf Windows. Bei einer Veröffentlichung kommen die Dateien automatisch dazu.
+name: Bauen und testen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Bausteine laden
+        run: |
+          python -m pip install -q -r requirements.txt pyinstaller
+          python -m pip install -q --no-deps --only-binary=:all: pyrnnoise proc-tap
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Version prüfen
+        shell: bash
+        run: |
+          V=$(python -c "import spdly; print(spdly.VERSION)")
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          if [ "$GITHUB_EVENT_NAME" = release ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then
+            echo "::error::Der Tag $GITHUB_REF_NAME passt nicht zur Version $V"; exit 1
+          fi
+      - name: Programm und Setup bauen
+        run: |
+          python bau/bilder.py
+          python -m PyInstaller --noconfirm --log-level WARN SpdlyClips.spec
+          if ($LASTEXITCODE) { exit 1 }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" Setup.iss
+          if ($LASTEXITCODE) { exit 1 }
+          python bau/uebergang.py "Output/SpdlyClips-Setup-$env:VERSION.exe"
+      - name: Testen
+        run: ./bau/test.ps1 -Setup "Output\SpdlyClips-Setup-$env:VERSION.exe"
+      - name: FFmpeg-Quellcode beilegen
+        shell: bash
+        run: |
+          FV=$(python -c "import imageio_ffmpeg,subprocess,re; print(re.search(r'version (\d+(\.\d+)+)', subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-version'],capture_output=True,text=True).stdout).group(1))")
+          curl -fsSL --retry 3 -o "Output/ffmpeg-$FV-quellcode.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$FV.tar.xz"
+          ls -l Output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SpdlyClips
+          path: |
+            Output/
+            testbilder/
+          retention-days: 5
+          compression-level: 0
+      - name: An die Veröffentlichung anhängen
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" Output/ffmpeg-*.tar.xz Output/SpdlyClips-*.zip --clobber
+          gh release upload "$GITHUB_REF_NAME" Output/SpdlyClips-Setup-*.exe --clobber

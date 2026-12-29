@@ -5,8 +5,8 @@ Du darfst es privat kostenlos nutzen. Es kommt ohne Gewähr. Die gesetzliche Haf
 Vorsatz und grobe Fahrlässigkeit, bleibt davon unberührt.
 
 VERWENDETE SOFTWARE
-SpdlyClips.zip enthält keine fremden Programme. Bei der Installation lädt dein PC sie direkt von
-den Anbietern (PyPI). Jedes steht unter seiner eigenen Lizenz:
+SpdlyClips enthält die folgende Software. Jede steht unter ihrer eigenen Lizenz. Die Lizenztexte
+liegen im Programmordner unter _internal\licenses und in den Ordnern „*.dist-info“:
 
   FFmpeg (mit x264)        GPL Version 3          https://ffmpeg.org
   imageio-ffmpeg           BSD-2-Clause           https://github.com/imageio/imageio-ffmpeg
@@ -25,10 +25,19 @@ den Anbietern (PyPI). Jedes steht unter seiner eigenen Lizenz:
   PyInstaller              GPL 2+ mit Ausnahme    https://pyinstaller.org
   Python                   PSF-Lizenz             https://www.python.org
 
+QUELLCODE
+- FFmpeg läuft als eigenes, unverändertes Programm (Datei ffmpeg-win-*.exe). Es ist ein Build von
+  https://www.gyan.dev/ffmpeg/builds, mitgeliefert durch imageio-ffmpeg. Der FFmpeg-Quellcode
+  der enthaltenen Version liegt bei jeder Veröffentlichung auf GitHub bei. Bibliotheken wie x264
+  gibt es unter https://code.videolan.org/videolan/x264 und den Links auf der Build-Seite.
+- Qt, PySide6 und soxr liegen als eigene Dateien im Ordner _internal und dürfen dort durch
+  eigene Versionen ersetzt werden. Quellcode: https://download.qt.io und
+  https://github.com/dofuuz/python-soxr
+- SpdlyClips: https://github.com/Muellmiregal/SpdlyClips
+
 WEITERGEBEN
-Gib nur die SpdlyClips.zip weiter, nicht die auf deinem PC gebaute SpdlyClips.exe. Die enthält
-FFmpeg und Qt. Wer sie verteilt, muss deren Lizenzen einhalten, unter anderem Lizenztexte
-beilegen und den Quellcode von FFmpeg zugänglich machen.
+Gib am besten den Link zur Veröffentlichung weiter. Dort liegen Setup, Lizenzen und Quellcode
+zusammen, so wie es die Lizenzen verlangen.
 
 AUFNEHMEN UND TEILEN
 - Private Gespräche nur aufnehmen, wenn alle Beteiligten vorher einverstanden sind (§ 201 StGB).
@@ -38,7 +47,7 @@ AUFNEHMEN UND TEILEN
 
 DATENSCHUTZ
 SpdlyClips sammelt keine Daten und hat keine Werbung. Clips und Einstellungen bleiben auf deinem PC.
-Bei der Installation lädt dein PC Pakete von PyPI. Suchst du auf GitHub nach Updates (automatisch
+Suchst du auf GitHub nach Updates (automatisch
 nur, wenn du es einschaltest), erhalten GitHub und beim Herunterladen dessen Server deine
 IP-Adresse. https://docs.github.com/site-policy/privacy-policies
 
