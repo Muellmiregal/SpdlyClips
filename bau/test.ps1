@@ -51,11 +51,23 @@ Copy-Item $clip testbilder\clip.mp4
 
 # Update, während SpdlyClips läuft
 $alt = (Get-Process SpdlyClips).Id
-Install "/SILENT /SUPPRESSMSGBOXES /NORESTART /LOG=testbilder\setup2.log"
+# über das Übergangspaket, so wie es Version 2.1 macht
+$paket = "$env:RUNNER_TEMP\paket"
+Expand-Archive ($Setup -replace "-Setup", "" -replace "exe$", "zip") $paket -Force
+$p = Start-Process cmd.exe -ArgumentList "/d /c `"$paket\SpdlyClips\Installieren.bat`"" -PassThru
+Check ($p.WaitForExit(300000) -and $p.ExitCode -eq 0) "Update von Version 2.1"
 Start-Sleep 20
 Check ((Running) -eq 1 -and (Get-Process SpdlyClips).Id -ne $alt) "Update ersetzt das laufende Programm und startet neu"
 Shot "nach_update"
 Check ((Get-Content "$env:APPDATA\SpdlyClips\einstellungen.json" -Raw | ConvertFrom-Json).clip_seconds -eq 5) "Einstellungen bleiben"
+
+# Update ab Version 2.2: Setup erkennen, prüfen und aus dem Programm heraus starten
+$alt = (Get-Process SpdlyClips).Id
+python bau/test_update.py $Setup
+Check ($LASTEXITCODE -eq 0) "Update-Suche und Prüfsumme"
+for ($i = 0; $i -lt 90 -and ((Running) -ne 1 -or (Get-Process SpdlyClips).Id -eq $alt); $i++) { Start-Sleep 1 }
+Start-Sleep 10
+Check ((Running) -eq 1 -and (Get-Process SpdlyClips).Id -ne $alt) "Update ab Version 2.2"
 
 # Deinstallieren, während es läuft
 $p = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -PassThru -Wait
