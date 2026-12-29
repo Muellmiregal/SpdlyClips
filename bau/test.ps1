@@ -70,11 +70,13 @@ Start-Sleep 10
 Check ((Running) -eq 1 -and (Get-Process SpdlyClips).Id -ne $alt) "Update ab Version 2.2"
 
 # Deinstallieren, während es läuft
+$uhr = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -PassThru -Wait
 for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep 1 }
 Start-Sleep 3
 Get-ChildItem $app -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "übrig: $($_.FullName)" }
-Check (-not (Test-Path $exe) -and (Running) -eq 0) "Programm entfernt"
+Check (-not (Test-Path $exe) -and (Running) -eq 0) "Programm entfernt ($([int]$uhr.Elapsed.TotalSeconds) Sekunden)"
+Check ($uhr.Elapsed.TotalSeconds -lt 60) "Deinstallation hängt nicht"
 Check (Test-Path "$app\meins.txt") "Eigene Datei bleibt"
 Check (Test-Path $clip) "Clips bleiben"
 Check (-not (Test-Path "$env:APPDATA\SpdlyClips")) "Einstellungen entfernt"

@@ -72,9 +72,6 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\SpdlyClips.exe"; Description: "SpdlyClips starten"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\SpdlyClips.exe"; Flags: nowait; Check: StartAfterUpdate
 
-[UninstallRun]
-Filename: "{app}\SpdlyClips.exe"; Parameters: "--beenden"; Flags: runhidden waituntilterminated; RunOnceId: "Beenden"
-
 [UninstallDelete]
 Type: files; Name: "{userappdata}\SpdlyClips\einstellungen.json"
 Type: files; Name: "{userappdata}\SpdlyClips\einstellungen.tmp"
@@ -126,7 +123,12 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code: Integer;
 begin
   if CurUninstallStep = usUninstall then
+  begin
+    Exec(ExpandConstant('{app}\SpdlyClips.exe'), '--beenden', '', SW_HIDE, ewWaitUntilTerminated, Code);
     WaitForExit;
+  end;
 end;

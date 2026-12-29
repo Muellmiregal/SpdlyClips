@@ -142,6 +142,9 @@ class Notice(QDialog):
             col.addWidget(w)
         col.addSpacing(8)
         col.addWidget(ok, 0, Qt.AlignmentFlag.AlignRight)
+        for label in (text, info):                       # umbrochener Text braucht seine volle Höhe
+            label.ensurePolished()
+            label.setMinimumHeight(label.heightForWidth(500))
 
 
 class Bridge(QObject):
