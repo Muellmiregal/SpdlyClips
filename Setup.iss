@@ -49,7 +49,9 @@ Name: "desktop"; Description: "Symbol auf dem Desktop"
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\.venv"
 Type: filesandordirs; Name: "{app}\spdly"
+Type: filesandordirs; Name: "{app}\licenses"
 Type: files; Name: "{app}\main.py"
+Type: files; Name: "{app}\requirements.txt"
 
 [Files]
 Source: "dist\SpdlyClips\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion

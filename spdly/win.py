@@ -130,30 +130,49 @@ def titles_of(pid):
     return found
 
 
-def set_autostart(enabled):
-    """Trägt SpdlyClips beim Windows-Start des angemeldeten Benutzers ein oder aus."""
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def autostart_command():
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}" --minimiert'
+    pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
+    return f'"{pyw if os.path.exists(pyw) else sys.executable}" "{main}" --minimiert'
+
+
+def get_autostart():
+    """Aktueller Autostart-Befehl oder leer."""
     if not IS_WIN:
+        return ""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+            return winreg.QueryValueEx(key, "SpdlyClips")[0]
+    except OSError:
+        return ""
+
+
+def set_autostart(enabled):
+    """Trägt SpdlyClips beim Windows-Start des angemeldeten Benutzers ein oder aus. Schreibt nur bei Änderungen."""
+    if not IS_WIN or get_autostart() == (autostart_command() if enabled else ""):
         return
     import winreg
-    if getattr(sys, "frozen", False):
-        command = f'"{sys.executable}" --minimiert'
-    else:
-        folder = os.path.dirname(sys.executable)
-        pyw = os.path.join(folder, "pythonw.exe")
-        main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
-        command = f'"{pyw if os.path.exists(pyw) else sys.executable}" "{main}" --minimiert'
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
-        try:
-            winreg.DeleteValue(key, "Spdly")                 # Eintrag aus Version 1.x
-        except FileNotFoundError:
-            pass
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
         if enabled:
-            winreg.SetValueEx(key, "SpdlyClips", 0, winreg.REG_SZ, command)
+            winreg.SetValueEx(key, "SpdlyClips", 0, winreg.REG_SZ, autostart_command())
         else:
-            try:
-                winreg.DeleteValue(key, "SpdlyClips")
-            except FileNotFoundError:
-                pass
+            winreg.DeleteValue(key, "SpdlyClips")
+
+
+def remove_setup_entry():
+    """Entfernt den Eintrag des Setups, wenn auf die Variante mit Python gewechselt wurde."""
+    import winreg
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+                         r"\{8C5B2C56-6C0B-4D0B-9C1E-5B1D5A7C2E11}_is1")
+    except FileNotFoundError:
+        pass
 
 
 def window_rect(hwnd):

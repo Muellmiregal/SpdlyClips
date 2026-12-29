@@ -5,8 +5,9 @@ Du darfst es privat kostenlos nutzen. Es kommt ohne Gewähr. Die gesetzliche Haf
 Vorsatz und grobe Fahrlässigkeit, bleibt davon unberührt.
 
 VERWENDETE SOFTWARE
-SpdlyClips enthält die folgende Software. Jede steht unter ihrer eigenen Lizenz. Die Lizenztexte
-liegen im Programmordner unter _internal\licenses und in den Ordnern „*.dist-info“:
+SpdlyClips benutzt die folgende Software. Das Setup enthält sie, bei der Variante mit Python lädt
+dein PC sie von PyPI. Jede steht unter ihrer eigenen Lizenz. Beim Setup liegen die Lizenztexte
+im Programmordner unter _internal\licenses und in den Ordnern „*.dist-info“:
 
   FFmpeg (mit x264)        GPL Version 3          https://ffmpeg.org
   imageio-ffmpeg           BSD-2-Clause           https://github.com/imageio/imageio-ffmpeg
@@ -47,6 +48,7 @@ AUFNEHMEN UND TEILEN
 
 DATENSCHUTZ
 SpdlyClips sammelt keine Daten und hat keine Werbung. Clips und Einstellungen bleiben auf deinem PC.
+Die Variante mit Python lädt bei der Installation Pakete von PyPI.
 Suchst du auf GitHub nach Updates (automatisch
 nur, wenn du es einschaltest), erhalten GitHub und beim Herunterladen dessen Server deine
 IP-Adresse. https://docs.github.com/site-policy/privacy-policies

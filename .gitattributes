@@ -1,3 +1,4 @@
 LIESMICH.txt -text
 LIZENZEN_UND_HINWEISE.txt -text
 licenses/* -text
+*.bat -text

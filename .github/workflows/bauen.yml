@@ -42,9 +42,9 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" Setup.iss
           if ($LASTEXITCODE) { exit 1 }
-          python bau/uebergang.py "Output/SpdlyClips-Setup-$env:VERSION.exe"
+          python bau/python_zip.py
       - name: Testen
-        run: ./bau/test.ps1 -Setup "Output\SpdlyClips-Setup-$env:VERSION.exe"
+        run: ./bau/test.ps1 -Setup "Output\SpdlyClips-Setup-$env:VERSION.exe" -Paket "Output\SpdlyClips-$env:VERSION-mit-Python.zip"
       - name: FFmpeg-Quellcode beilegen
         shell: bash
         run: |

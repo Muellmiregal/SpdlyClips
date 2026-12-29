@@ -24,6 +24,10 @@ def main():
             apps.load_native()
             denoise.Denoiser()
             return 0 if recorder.probe_encoder(recorder.find_ffmpeg(), "libx264") else 3
+        if "--einrichten" in sys.argv:            # Verknüpfungen für die Variante mit Python
+            from spdly import setup_python
+            setup_python.register()
+            return 0
         from spdly.config import Config
         from spdly.ui import run
         return run(Config())

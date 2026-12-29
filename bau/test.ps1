@@ -1,6 +1,6 @@
 # SpdlyClips - Autor: SpeedDenis - KI-generiert
 # Installiert, startet, aktualisiert und entfernt SpdlyClips auf einem echten Windows.
-param([string]$Setup)
+param([string]$Setup, [string]$Paket)
 $ErrorActionPreference = "Stop"
 $app = "$env:LOCALAPPDATA\Programs\SpdlyClips"
 $exe = "$app\SpdlyClips.exe"
@@ -24,7 +24,7 @@ function Running { @(Get-Process SpdlyClips -ErrorAction SilentlyContinue).Count
 # Ausgangslage wie bei 2.1: alte Programmdateien, eigene Datei, eigene Einstellungen
 New-Item -ItemType Directory -Force "$app\_internal", "$env:APPDATA\SpdlyClips" | Out-Null
 "alt" | Set-Content "$app\_internal\alt.txt"; "privat" | Set-Content "$app\meins.txt"
-@{ output_dir = $clips; clip_seconds = 5; fps = 30; resolution = "1280x720"; notice = 1; schema = 4 } | ConvertTo-Json | Set-Content "$env:APPDATA\SpdlyClips\einstellungen.json"
+@{ output_dir = $clips; clip_seconds = 5; fps = 30; resolution = "1280x720"; notice = 2; schema = 4 } | ConvertTo-Json | Set-Content "$env:APPDATA\SpdlyClips\einstellungen.json"
 
 $p = Start-Process "dist\SpdlyClips\SpdlyClips.exe" -ArgumentList "--selbsttest" -PassThru -Wait
 Check ($p.ExitCode -eq 0) "Selbsttest der EXE ($($p.ExitCode))"
@@ -38,24 +38,24 @@ Shot "gestartet"
 Get-ChildItem "$env:APPDATA\SpdlyClips" | Out-Host
 if (Test-Path "$env:APPDATA\SpdlyClips\fehler.txt") { Get-Content "$env:APPDATA\SpdlyClips\fehler.txt" }
 Check ((Running) -eq 1) "SpdlyClips läuft nach der Installation"
-Check ((Get-ItemProperty $run).SpdlyClips -like "*SpdlyClips.exe*--minimiert") "Autostart"
+Check (-not (Get-ItemProperty $run).SpdlyClips) "Kein Autostart ohne Zustimmung"
 
-# F10 drücken wie auf der Tastatur
+function Press-F10 {
+  $vorher = @(Get-ChildItem $clips -Recurse -Filter *.mp4).Count
+  [K]::keybd_event(0x79, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [K]::keybd_event(0x79, 0, 2, [UIntPtr]::Zero)
+  for ($i = 0; $i -lt 40; $i++) {
+    if (@(Get-ChildItem $clips -Recurse -Filter *.mp4 | Where-Object Name -NotLike "*.part.mp4").Count -gt $vorher) { return $true }
+    Start-Sleep 1
+  }
+  return $false
+}
 Add-Type 'using System; using System.Runtime.InteropServices; public class K { [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); }'
-[K]::keybd_event(0x79, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [K]::keybd_event(0x79, 0, 2, [UIntPtr]::Zero)
-for ($i = 0; $i -lt 40 -and -not (Get-ChildItem $clips -Recurse -Filter *.mp4 | Where-Object Name -NotLike "*.part.mp4"); $i++) { Start-Sleep 1 }
-Get-ChildItem $clips -Recurse -File | ForEach-Object { Write-Host "$($_.FullName) $($_.Length)" }
-Check ([bool](Get-ChildItem $clips -Recurse -Filter *.mp4)) "F10 speichert einen Clip"
+Check (Press-F10) "F10 speichert einen Clip"
 $clip = (Get-ChildItem $clips -Recurse -Filter *.mp4)[0].FullName
-Copy-Item $clip testbilder\clip.mp4
 
 # Update, während SpdlyClips läuft
 $alt = (Get-Process SpdlyClips).Id
-# über das Übergangspaket, so wie es Version 2.1 macht
-$paket = "$env:RUNNER_TEMP\paket"
-Expand-Archive ($Setup -replace "-Setup", "" -replace "exe$", "zip") $paket -Force
-$p = Start-Process cmd.exe -ArgumentList "/d /c `"$paket\SpdlyClips\Installieren.bat`"" -PassThru
-Check ($p.WaitForExit(300000) -and $p.ExitCode -eq 0) "Update von Version 2.1"
+Install "/SILENT /SUPPRESSMSGBOXES /NORESTART"
 Start-Sleep 20
 Check ((Running) -eq 1 -and (Get-Process SpdlyClips).Id -ne $alt) "Update ersetzt das laufende Programm und startet neu"
 Shot "nach_update"
@@ -79,4 +79,47 @@ Check (Test-Path "$app\meins.txt") "Eigene Datei bleibt"
 Check (Test-Path $clip) "Clips bleiben"
 Check (-not (Test-Path "$env:APPDATA\SpdlyClips")) "Einstellungen entfernt"
 Check (-not (Get-ItemProperty $run).SpdlyClips) "Autostart entfernt"
+
+# ---------- Variante mit Python ----------
+function PyIds { @(Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" | Where-Object { $_.CommandLine -like "*SpdlyClips\main.py*" } | ForEach-Object ProcessId) }
+function Wait-New($alt) {
+  for ($i = 0; $i -lt 240; $i++) { $neu = PyIds; if ($neu.Count -gt 0 -and -not ($neu | Where-Object { $alt -contains $_ })) { Start-Sleep 15; return (PyIds).Count -gt 0 }; Start-Sleep 1 }
+  return $false
+}
+New-Item -ItemType Directory -Force "$env:APPDATA\SpdlyClips" | Out-Null
+@{ output_dir = $clips; clip_seconds = 5; fps = 30; resolution = "1280x720"; notice = 2; schema = 4 } | ConvertTo-Json | Set-Content "$env:APPDATA\SpdlyClips\einstellungen.json"
+Install "/SILENT /SUPPRESSMSGBOXES /NORESTART"
+Start-Sleep 10
+Expand-Archive $Paket "$env:RUNNER_TEMP\paket" -Force
+$env:SPDLY_UPDATE = "1"
+$p = Start-Process cmd.exe -ArgumentList "/d /c `"$env:RUNNER_TEMP\paket\SpdlyClips\Installieren.bat`" > testbilder\python.log 2>&1" -PassThru -WindowStyle Hidden
+$ende = $p.WaitForExit(900000)
+Get-Content testbilder\python.log
+Check ($ende -and $p.ExitCode -eq 0) "Variante mit Python ersetzt das laufende Setup"
+Check (Wait-New @()) "Variante mit Python läuft"
+Check (-not (Test-Path $exe) -and -not (Test-Path "$app\unins000.exe") -and (Running) -eq 0) "Keine eigene EXE mehr da"
+Check (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\SpdlyClips.lnk") "Startmenü"
+Check (@(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -EQ "SpdlyClips").Count -eq 1) "Ein Eintrag unter Installierte Apps"
+Start-Sleep 15
+Check (Press-F10) "F10 speichert einen Clip"
+Shot "python"
+
+$alt = PyIds
+& "$app\.venv\Scripts\python.exe" bau/test_update.py $Paket
+Check ($LASTEXITCODE -eq 0) "Update-Suche und Prüfsumme"
+$uhr = [Diagnostics.Stopwatch]::StartNew()
+Check (Wait-New $alt) "Update ohne Konsole ($([int]$uhr.Elapsed.TotalSeconds) Sekunden)"
+Get-Content "$env:LOCALAPPDATA\SpdlyClips\Update\installation.log"
+
+$code = "import sys; sys.path.insert(0, r'$app'); from spdly import win, uninstall; import os; win.set_autostart(True); assert 'main.py' in win.get_autostart(), win.get_autostart(); uninstall.remove_entries(); assert not win.get_autostart(); uninstall.launch(r'$clips')"
+& "$app\.venv\Scripts\pythonw.exe" "$app\main.py" --beenden | Out-Null
+for ($i = 0; $i -lt 60 -and (PyIds).Count -gt 0; $i++) { Start-Sleep 1 }
+& "$app\.venv\Scripts\python.exe" -c $code
+Check ($LASTEXITCODE -eq 0) "Autostart ein und aus, Deinstallation gestartet"
+for ($i = 0; $i -lt 90 -and (Test-Path "$app\.venv"); $i++) { Start-Sleep 1 }
+Start-Sleep 5
+Get-ChildItem $app -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "übrig: $($_.FullName)" }
+Check (-not (Test-Path "$app\main.py") -and -not (Test-Path "$app\.venv") -and -not (Test-Path "$app\spdly")) "Programm entfernt"
+Check ((Test-Path "$app\meins.txt") -and (Test-Path $clip)) "Eigene Datei und Clips bleiben"
+Check (-not (Test-Path "$env:APPDATA\SpdlyClips\einstellungen.json")) "Einstellungen entfernt"
 Write-Host "Alle Tests bestanden"

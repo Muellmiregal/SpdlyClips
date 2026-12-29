@@ -1,14 +1,20 @@
-﻿SPDLYCLIPS 2.2.0
+﻿SPDLYCLIPS 2.2.1
 Autor: SpeedDenis
 Dieses Programm wurde mit KI generiert.
 
 INSTALLIEREN
-1. SpdlyClips-Setup-2.2.0.exe von https://github.com/Muellmiregal/SpdlyClips/releases/latest laden.
-2. Doppelklicken und installieren. Python oder andere Programme brauchst du nicht.
-Warnt Windows vor einem unbekannten Herausgeber: "Weitere Informationen" > "Trotzdem ausführen".
-Das liegt an der fehlenden, kostenpflichtigen Signatur. Nennt Windows eine konkrete Bedrohung,
-brich ab. Eine aktive Smart App Control kann das Setup ganz blockieren.
-Ein Update von 2.1 behält Einstellungen und Clips.
+Es gibt zwei Varianten. Beide haben dieselben Funktionen, Einstellungen und Clips bleiben erhalten.
+https://github.com/Muellmiregal/SpdlyClips/releases/latest
+
+A) SpdlyClips-Setup-....exe: für die meisten. Doppelklicken, installieren, fertig.
+   Warnt Windows vor einem unbekannten Herausgeber: "Weitere Informationen" > "Trotzdem ausführen".
+B) SpdlyClips-...-mit-Python.zip: wenn Smart App Control oder dein Virenscanner das Setup blockiert.
+   1. Python 3.13 oder 3.14 (64 Bit) installieren: https://www.python.org/downloads/windows/
+   2. Rechtsklick auf die ZIP > Eigenschaften > Zulassen > OK, dann entpacken.
+   3. Installieren.bat starten und warten, bis "Fertig!" erscheint.
+   Diese Variante enthält keine eigene EXE und läuft über das signierte Python.
+
+Schalte deinen Virenschutz nicht für SpdlyClips aus.
 
 LIVE
 Zeigt genau das Bild und die Tonspuren, die gerade aufgenommen werden. F10 speichert einen Clip.

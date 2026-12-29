@@ -36,7 +36,7 @@ DEFAULTS = {
     "discord_audio": False,          # erst nach ausdrücklicher Auswahl
     "auto_update": False,            # fragt GitHub, daher nur mit Zustimmung
     "notice": 0,                     # zuletzt bestätigter Hinweis
-    "autostart": True,
+    "autostart": False,              # nur auf Wunsch
     "output_dir": "",
     "game_folders": True,
     "game_map": {},                  # {"spiel.exe": "Ordnername"}, "" = kein Spiel

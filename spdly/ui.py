@@ -96,7 +96,7 @@ def play_sound(path, wait=False):
             pass
 
 
-NOTICE = 1
+NOTICE = 2
 THIRD_PARTY = ASSETS / "DRITTANBIETER.txt"
 
 
@@ -119,13 +119,17 @@ class Notice(QDialog):
         text.setWordWrap(True)
         self.without = QRadioButton("Discord-App nicht aufnehmen")
         self.with_ = QRadioButton("Discord-App aufnehmen. Ich hole vorher das Einverständnis von allen ein.")
-        self.without.setChecked(True)
+        (self.with_ if cfg["discord_audio"] else self.without).setChecked(True)
+        start = QLabel("Windows-Start")
+        start.setObjectName("head")
+        self.autostart = QCheckBox("SpdlyClips mit Windows starten und sofort aufnehmen")
+        self.autostart.setChecked(cfg["autostart"])
         head = QLabel("Updates")
         head.setObjectName("head")
         self.updates = QCheckBox("Automatisch auf GitHub nach neuen Versionen suchen")
         self.updates.setChecked(cfg["auto_update"])
         info = QLabel("Dabei erhält GitHub (USA) deine IP-Adresse. SpdlyClips selbst sammelt keine Daten. Aufnahmen "
-                      "bleiben auf deinem PC. Beides kannst du in den Einstellungen ändern.")
+                      "bleiben auf deinem PC. Alles kannst du in den Einstellungen ändern.")
         info.setObjectName("dim")
         info.setWordWrap(True)
         ok = QPushButton("Verstanden")
@@ -134,7 +138,7 @@ class Notice(QDialog):
         for w in (title, text, self.without, self.with_):
             col.addWidget(w)
         col.addSpacing(6)
-        for w in (head, self.updates, info):
+        for w in (start, self.autostart, head, self.updates, info):
             col.addWidget(w)
         col.addSpacing(8)
         col.addWidget(ok, 0, Qt.AlignmentFlag.AlignRight)
@@ -491,7 +495,8 @@ class MainWindow(QMainWindow):
         row.addWidget(pick)
         row.addWidget(show)
         form.addRow("Clip-Ordner", row)
-        form.addRow("Windows-Start", self._check("SpdlyClips automatisch starten und aufnehmen", "autostart"))
+        self.autostart = self._check("SpdlyClips automatisch starten und aufnehmen", "autostart")
+        form.addRow("Windows-Start", self.autostart)
         form.addRow("Nach dem Speichern", self._check("Ton abspielen", "sound"))
         form.addRow("", self._check("Benachrichtigung anzeigen", "notify"))
         form.addRow("Upload-Limit Discord", self._combo("discord_mb", [
@@ -859,7 +864,8 @@ class SpdlyApp:
         self.tray.show()
         self.hk, self.hk_mark = win.Hotkey(b.hotkey.emit), win.Hotkey(b.marker.emit)
         self.register_hotkey()
-        self.apply_autostart()
+        if win.get_autostart() and cfg["notice"] >= NOTICE:
+            self.apply_autostart()                         # nur Pfad nach einem Wechsel der Variante anpassen
         for sig in (qt.screenAdded, qt.screenRemoved):
             sig.connect(lambda _: QTimer.singleShot(500, self.window.fill_monitors))
         self.core.start()
@@ -877,7 +883,9 @@ class SpdlyApp:
             return                                         # nächster Start fragt erneut
         self.window.discord_check.setChecked(d.with_.isChecked())
         self.window.auto_update.setChecked(d.updates.isChecked())
+        self.window.autostart.setChecked(d.autostart.isChecked())
         self.change("notice", NOTICE)
+        self.apply_autostart()
 
     # ---------- Updates ----------
     def check_updates(self, manual=False):
@@ -900,7 +908,7 @@ class SpdlyApp:
             w.update_button.setText(f"Update auf {update.version}")
             w.update_text.setText(f"Version {VERSION}. Neu: {update.version}, gefunden über {update.source}.")
         elif manual:
-            w.update_text.setText(error or f"Version {VERSION} ist aktuell. Ein neues Setup im Downloads-Ordner "
+            w.update_text.setText(error or f"Version {VERSION} ist aktuell. Eine neue Version im Downloads-Ordner "
                                            "wird automatisch erkannt.")
 
     def offer_update(self):
@@ -933,6 +941,7 @@ class SpdlyApp:
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._progress_text = QLabel(f"Version {u.version} wird geladen")
         self._progress_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._progress_text.setWordWrap(True)
         self._progress_bar = QProgressBar()
         self._progress_bar.setRange(0, 1000)
         self._progress_bar.setTextVisible(False)
@@ -958,17 +967,35 @@ class SpdlyApp:
                 self.window.update_button.setText("Wird installiert …")
                 self._progress_bar.setValue(1000)
                 self._progress_text.setText("Wird installiert. SpdlyClips startet gleich neu.")
-                QTimer.singleShot(180000, self._update_stuck)
+                self._progress_bar.setRange(0, 0)
+                self._status_timer = QTimer()
+                self._status_timer.timeout.connect(self._update_status)
+                self._status_timer.start(500)
+                self._waited = 0
                 return
             except OSError as e:
                 error = e
         self._update_failed(error)
 
+    def _update_status(self):
+        """Zeigt den Stand der Installation. Kommt lange nichts Neues, wurde sie abgebrochen oder blockiert."""
+        text = updater.status()
+        if text.startswith("FEHLER"):
+            self._update_failed(text)
+            return
+        if text and text != self._progress_text.text():
+            self._progress_text.setText(text)
+            self._waited = 0
+        self._waited += 1
+        if self._waited > (1800 if text else 360):         # 15 Minuten mit, 3 Minuten ohne Meldungen
+            self._update_stuck()
+
     def _update_stuck(self):
-        """Läuft SpdlyClips nach drei Minuten noch, wurde das Setup abgebrochen oder blockiert."""
         self._update_failed("Die Installation wurde nicht gestartet. Vielleicht hat Windows sie blockiert.")
 
     def _update_failed(self, error):
+        if getattr(self, "_status_timer", None):
+            self._status_timer.stop()
         self._progress.close()
         self._updating = False
         self.window.update_button.setEnabled(True)

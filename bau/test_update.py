@@ -12,6 +12,8 @@ from spdly import VERSION, updater  # noqa: E402
 
 setup = Path(sys.argv[1]).resolve()
 updater.VERSION = "2.0.0"
+updater.FROZEN = setup.suffix == ".exe"
+updater.ASSET = r"SpdlyClips-Setup.*\.exe" if updater.FROZEN else r"SpdlyClips.*\.zip"
 found = updater.find_local(setup.parent)
 assert found and found.version == VERSION and found.path == setup, found
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(setup.parent))

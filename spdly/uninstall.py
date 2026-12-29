@@ -11,7 +11,7 @@ from pathlib import Path
 from .config import cache_dir, data_dir
 
 PROJECT = ("main.py", "installieren.py", "SpdlyClips.spec", "Setup.iss", "requirements.txt", "version_info.txt", "LIESMICH.txt", "LIZENZEN_UND_HINWEISE.txt", "Installieren.bat",
-           "spdly", "__pycache__", ".venv", "build", "dist")
+           "spdly", "licenses", "neu", "__pycache__", ".venv", "build", "dist")
 PACKED = ("SpdlyClips.exe", "_internal")
 VIDEO = (".mp4", ".wav")
 OWN = {"gespeichert.wav"}

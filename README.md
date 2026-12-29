@@ -11,10 +11,16 @@ Clip-Programm für Windows 11: Taste drücken, und die letzten Sekunden sind ges
 
 ## Installieren
 
-1. Unter [Releases](../../releases/latest) die Datei `SpdlyClips-Setup-….exe` herunterladen.
-2. Doppelklicken und installieren. Es wird nichts weiter benötigt.
+Beide Varianten haben dieselben Funktionen und liegen unter [Releases](../../releases/latest).
 
-Warnt Windows vor einem unbekannten Herausgeber, liegt das an der fehlenden Signatur: „Weitere Informationen“ > „Trotzdem ausführen“. Eine aktive Smart App Control kann das Setup blockieren.
+| Datei | Für wen |
+|---|---|
+| `SpdlyClips-Setup-….exe` | Für die meisten. Doppelklicken, installieren, fertig. |
+| `SpdlyClips-…-mit-Python.zip` | Wenn Smart App Control oder ein Virenscanner das Setup blockiert. |
+
+**Variante mit Python:** [Python 3.13 oder 3.14 (64 Bit)](https://www.python.org/downloads/windows/) installieren. Rechtsklick auf die ZIP > Eigenschaften > Zulassen, dann entpacken und `Installieren.bat` starten.
+
+SpdlyClips ist nicht signiert, deshalb kann Windows vor einem unbekannten Herausgeber warnen. Schalte deinen Virenschutz dafür nicht aus.
 
 Updates installierst du danach direkt im Programm.
 
