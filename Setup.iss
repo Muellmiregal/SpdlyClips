@@ -27,7 +27,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
 OutputBaseFilename=SpdlyClips-Setup-{#Version}
 SetupIconFile=spdly\assets\spdly.ico
-UninstallDisplayIcon={app}\SpdlyClips.exe
+UninstallDisplayIcon={app}\spdly\assets\spdly.ico
 UninstallDisplayName=SpdlyClips
 WizardStyle=modern
 WizardImageFile=build\setup_gross.bmp
@@ -50,17 +50,17 @@ Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\.venv"
 Type: filesandordirs; Name: "{app}\spdly"
 Type: filesandordirs; Name: "{app}\licenses"
+Type: filesandordirs; Name: "{app}\python"
+Type: files; Name: "{app}\SpdlyClips.exe"
 Type: files; Name: "{app}\main.py"
 Type: files; Name: "{app}\requirements.txt"
 
 [Files]
-Source: "dist\SpdlyClips\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-Source: "LIESMICH.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "LIZENZEN_UND_HINWEISE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "paket\SpdlyClips\*"; DestDir: "{app}"; Excludes: "\Installieren.bat"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\SpdlyClips"; Filename: "{app}\SpdlyClips.exe"
-Name: "{autodesktop}\SpdlyClips"; Filename: "{app}\SpdlyClips.exe"; Tasks: desktop
+Name: "{autoprograms}\SpdlyClips"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\spdly\assets\spdly.ico"
+Name: "{autodesktop}\SpdlyClips"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; IconFilename: "{app}\spdly\assets\spdly.ico"; Tasks: desktop
 
 [Registry]
 ; Eintrag der Versionen 2.0 und 2.1 unter "Installierte Apps" ersetzen
@@ -69,10 +69,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\SpdlyCl
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "SpdlyClips"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
-Filename: "{app}\SpdlyClips.exe"; Description: "SpdlyClips starten"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\SpdlyClips.exe"; Flags: nowait; Check: StartAfterUpdate
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; Description: "SpdlyClips starten"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\main.py"""; WorkingDir: "{app}"; Flags: nowait; Check: StartAfterUpdate
 
 [UninstallDelete]
+; Auch Dateien, die ein Update nach dem Setup dazugelegt hat
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\spdly"
+Type: filesandordirs; Name: "{app}\licenses"
+Type: filesandordirs; Name: "{app}\neu"
 Type: files; Name: "{userappdata}\SpdlyClips\einstellungen.json"
 Type: files; Name: "{userappdata}\SpdlyClips\einstellungen.tmp"
 Type: files; Name: "{userappdata}\SpdlyClips\fehler.txt"
@@ -115,7 +120,9 @@ var
 begin
   Result := '';
   App := ExpandConstant('{app}');
-  if FileExists(App + '\SpdlyClips.exe') then
+  if FileExists(App + '\python\pythonw.exe') then
+    Exec(App + '\python\pythonw.exe', '"' + App + '\main.py" --beenden', '', SW_HIDE, ewWaitUntilTerminated, Code)
+  else if FileExists(App + '\SpdlyClips.exe') then
     Exec(App + '\SpdlyClips.exe', '--beenden', '', SW_HIDE, ewWaitUntilTerminated, Code)
   else if FileExists(App + '\.venv\Scripts\pythonw.exe') then
     Exec(App + '\.venv\Scripts\pythonw.exe', '"' + App + '\main.py" --beenden', '', SW_HIDE, ewWaitUntilTerminated, Code);
@@ -128,7 +135,7 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
-    Exec(ExpandConstant('{app}\SpdlyClips.exe'), '--beenden', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{app}\python\pythonw.exe'), ExpandConstant('"{app}\main.py" --beenden'), '', SW_HIDE, ewWaitUntilTerminated, Code);
     WaitForExit;
   end;
 end;

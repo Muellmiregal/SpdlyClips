@@ -1,19 +1,19 @@
-﻿SPDLYCLIPS 2.2.1
+﻿SPDLYCLIPS 2.3.0
 Autor: SpeedDenis
 Dieses Programm wurde mit KI generiert.
 
 INSTALLIEREN
-Es gibt zwei Varianten. Beide haben dieselben Funktionen, Einstellungen und Clips bleiben erhalten.
+Du brauchst nichts weiter, Python liegt schon bei. Einstellungen und Clips älterer Versionen bleiben.
 https://github.com/Muellmiregal/SpdlyClips/releases/latest
 
-A) SpdlyClips-Setup-....exe: für die meisten. Doppelklicken, installieren, fertig.
+A) SpdlyClips-Setup-....exe: Doppelklicken, installieren, fertig.
    Warnt Windows vor einem unbekannten Herausgeber: "Weitere Informationen" > "Trotzdem ausführen".
-B) SpdlyClips-...-mit-Python.zip: wenn Smart App Control oder dein Virenscanner das Setup blockiert.
-   1. Python 3.13 oder 3.14 (64 Bit) installieren: https://www.python.org/downloads/windows/
-   2. Rechtsklick auf die ZIP > Eigenschaften > Zulassen > OK, dann entpacken.
-   3. Installieren.bat starten und warten, bis "Fertig!" erscheint.
-   Diese Variante enthält keine eigene EXE und läuft über das signierte Python.
+B) SpdlyClips-....zip: wenn Smart App Control oder dein Virenscanner das Setup blockiert.
+   1. Rechtsklick auf die ZIP > Eigenschaften > Zulassen > OK
+   2. Entpacken und Installieren.bat starten.
+Die Datei "Update-SpdlyClips-....zip" lädt nur das Programm selbst.
 
+SpdlyClips läuft über das mitgelieferte, signierte Python. Im Task-Manager heißt es deshalb "Python".
 Schalte deinen Virenschutz nicht für SpdlyClips aus.
 
 LIVE
@@ -37,7 +37,7 @@ SCHNEIDEN
 
 UPDATES
 Neue Versionen erscheinen links im Programm als "Update auf ...". Ein Klick lädt und installiert
-sie. Es wird nichts ohne deinen Klick installiert. Automatisch auf GitHub gesucht wird nur, wenn
+sie im Hintergrund, meist in unter einer Minute. Es wird nichts ohne deinen Klick installiert. Automatisch auf GitHub gesucht wird nur, wenn
 du es erlaubst: Einstellungen > Allgemein. Sofort suchen: "Nach Updates suchen".
 
 GUT ZU WISSEN

@@ -4,15 +4,14 @@
 """Deinstallation: entfernt nur Dateien von SpdlyClips. Clips bleiben immer erhalten."""
 import os
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
 from .config import cache_dir, data_dir
 
-PROJECT = ("main.py", "installieren.py", "SpdlyClips.spec", "Setup.iss", "requirements.txt", "version_info.txt", "LIESMICH.txt", "LIZENZEN_UND_HINWEISE.txt", "Installieren.bat",
-           "spdly", "licenses", "neu", "__pycache__", ".venv", "build", "dist")
-PACKED = ("SpdlyClips.exe", "_internal")
+PROJECT = ("main.py", "installieren.py", "SpdlyClips.spec", "requirements.txt", "version_info.txt", "LIESMICH.txt", "LIZENZEN_UND_HINWEISE.txt", "Setup.iss", "Installieren.bat",
+           "spdly", "licenses", "neu", "python", "laufzeit.txt", "__pycache__", ".venv", "build", "dist")
+PACKED = ("SpdlyClips.exe", "_internal", "unins000.exe", "unins000.dat")
 VIDEO = (".mp4", ".wav")
 OWN = {"gespeichert.wav"}
 
@@ -24,7 +23,7 @@ def _has_clips(path, clip_dir):
         real = path.resolve()
         if clips and (clips == real or real in clips.parents):
             return True
-        if path.name == ".venv":                     # enthält Beispieldateien der Pakete, nie Clips
+        if path.name in (".venv", "python"):                     # enthält Beispieldateien der Pakete, nie Clips
             return False
         for _, _, files in os.walk(path, onerror=_raise):
             if any(f.lower().endswith(VIDEO) and f not in OWN for f in files):
@@ -38,23 +37,12 @@ def _raise(error):
     raise error
 
 
-def plan(clip_dir, frozen=None, program=None):
+def plan(clip_dir, program=None):
     """Liefert (zu löschende Pfade, Ordner die danach nur gelöscht werden, wenn sie leer sind)."""
-    frozen = getattr(sys, "frozen", False) if frozen is None else frozen
-    program = Path(program) if program else \
-        Path(sys.executable).resolve().parent if frozen else Path(__file__).resolve().parent.parent
-    items, empty = [], []
-    if frozen:
-        items += [program / n for n in PACKED]
-        empty.append(program)
-        source = program.parent.parent
-        if program.parent.name == "dist" and (source / "spdly" / "uninstall.py").is_file():
-            items += [source / n for n in PROJECT]
-            empty += [program.parent, source]
-    else:
-        items += [program / n for n in PROJECT]
-        empty.append(program)
-    items = [p for p in items if p.exists() and not (p.is_dir() and _has_clips(p, clip_dir))]
+    program = Path(program) if program else Path(__file__).resolve().parent.parent
+    items = [p for p in (program / n for n in PROJECT + PACKED)
+             if p.exists() and not (p.is_dir() and _has_clips(p, clip_dir))]
+    empty = [program]
     # In den Einstellungs- und Pufferordnern nur bekannte Namen
     items += [p for p in (data_dir() / "einstellungen.json", data_dir() / "einstellungen.tmp",
                           data_dir() / "fehler.txt", cache_dir() / "spdly.lock", cache_dir() / "Puffer",
@@ -97,18 +85,20 @@ def remove_entries():
 
 def uninstaller():
     """Deinstallationsprogramm des Setups, falls SpdlyClips damit installiert wurde."""
-    if not getattr(sys, "frozen", False):
-        return None
-    found = sorted(Path(sys.executable).resolve().parent.glob("unins*.exe"))
+    found = sorted(Path(__file__).resolve().parent.parent.glob("unins*.exe"))
     return found[-1] if found else None
 
 
 def launch(clip_dir):
+    from . import win
     setup = uninstaller()
     if setup:
-        subprocess.Popen(f'"{setup}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART', cwd=tempfile.gettempdir(),
-                         creationflags=0x08000000)
-        return
+        try:
+            subprocess.Popen(f'"{setup}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART', cwd=tempfile.gettempdir(),
+                             creationflags=0x08000000)
+            return
+        except OSError:
+            win.remove_setup_entry()                       # von Windows blockiert: selbst aufräumen
     text, env = script(*plan(clip_dir), os.getpid())
     fd, name = tempfile.mkstemp(prefix="spdly_entfernen_", suffix=".bat")
     with os.fdopen(fd, "wb") as f:

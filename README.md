@@ -11,14 +11,12 @@ Clip-Programm für Windows 11: Taste drücken, und die letzten Sekunden sind ges
 
 ## Installieren
 
-Beide Varianten haben dieselben Funktionen und liegen unter [Releases](../../releases/latest).
+Du brauchst nichts weiter, auch kein Python. Beide Dateien liegen unter [Releases](../../releases/latest) und installieren dasselbe Programm.
 
 | Datei | Für wen |
 |---|---|
 | `SpdlyClips-Setup-….exe` | Für die meisten. Doppelklicken, installieren, fertig. |
-| `SpdlyClips-…-mit-Python.zip` | Wenn Smart App Control oder ein Virenscanner das Setup blockiert. |
-
-**Variante mit Python:** [Python 3.13 oder 3.14 (64 Bit)](https://www.python.org/downloads/windows/) installieren. Rechtsklick auf die ZIP > Eigenschaften > Zulassen, dann entpacken und `Installieren.bat` starten.
+| `SpdlyClips-….zip` | Wenn Smart App Control oder ein Virenscanner das Setup blockiert. Rechtsklick > Eigenschaften > Zulassen, entpacken, `Installieren.bat` starten. |
 
 SpdlyClips ist nicht signiert, deshalb kann Windows vor einem unbekannten Herausgeber warnen. Schalte deinen Virenschutz dafür nicht aus.
 
@@ -37,7 +35,7 @@ Alles Weitere steht in [LIESMICH.txt](LIESMICH.txt).
 
 ## Selbst bauen
 
-Windows, Python 3.13 und [Inno Setup 6](https://jrsoftware.org/isinfo.php). Die Schritte stehen in [.github/workflows/bauen.yml](.github/workflows/bauen.yml).
+Windows, Python 3.14 und [Inno Setup 6](https://jrsoftware.org/isinfo.php). Die Schritte stehen in [.github/workflows/bauen.yml](.github/workflows/bauen.yml).
 
 Lizenzen der verwendeten Software: [LIZENZEN_UND_HINWEISE.txt](LIZENZEN_UND_HINWEISE.txt)
 

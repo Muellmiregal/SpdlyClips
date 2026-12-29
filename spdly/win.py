@@ -134,8 +134,6 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 def autostart_command():
-    if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" --minimiert'
     pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
     main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
     return f'"{pyw if os.path.exists(pyw) else sys.executable}" "{main}" --minimiert'
@@ -165,14 +163,37 @@ def set_autostart(enabled):
             winreg.DeleteValue(key, "SpdlyClips")
 
 
+UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+SETUP_ENTRY = UNINSTALL + r"\{8C5B2C56-6C0B-4D0B-9C1E-5B1D5A7C2E11}_is1"
+
+
 def remove_setup_entry():
-    """Entfernt den Eintrag des Setups, wenn auf die Variante mit Python gewechselt wurde."""
+    """Entfernt den Eintrag eines früheren Setups, dessen Dateien ersetzt wurden."""
     import winreg
     try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
-                         r"\{8C5B2C56-6C0B-4D0B-9C1E-5B1D5A7C2E11}_is1")
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, SETUP_ENTRY)
     except FileNotFoundError:
         pass
+
+
+def set_setup_version(version_text):
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SETUP_ENTRY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, version_text)
+    except FileNotFoundError:
+        pass
+
+
+def has_app_entry():
+    import winreg
+    for path in (UNINSTALL + r"\SpdlyClips", SETUP_ENTRY):
+        try:
+            winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CURRENT_USER, path))
+            return True
+        except FileNotFoundError:
+            continue
+    return False
 
 
 def window_rect(hwnd):

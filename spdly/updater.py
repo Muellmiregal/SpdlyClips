@@ -13,14 +13,12 @@ import zipfile
 from collections import namedtuple
 from pathlib import Path
 
-from . import APP_NAME, VERSION, win
+from . import VERSION
 from .config import cache_dir
 
-Update = namedtuple("Update", "version source path url digest")
+ROOT = Path(__file__).resolve().parent.parent
+Update = namedtuple("Update", "version source path url digest full")      # full: (Adresse, Prüfsumme) des ganzen Pakets
 MAX_SIZE = 600 << 20
-FROZEN = getattr(sys, "frozen", False)      # Setup-Variante, sonst Variante mit Python
-ASSET = r"SpdlyClips-Setup.*\.exe" if FROZEN else r"SpdlyClips.*\.zip"
-SILENT = "/SILENT /SUPPRESSMSGBOXES /NORESTART"
 
 
 def parse(text):
@@ -28,43 +26,42 @@ def parse(text):
     return tuple(int(x or 0) for x in m.groups()) if m else None
 
 
-def setup_version(path):
-    """Version eines SpdlyClips-Setups oder None, wenn es keins ist."""
-    try:
-        if win.product_name(str(path)) != APP_NAME:
-            return None
-        return parse(win.product_name(str(path), "ProductVersion"))
-    except (OSError, NameError):
-        return None
-
-
-def zip_version(path):
-    """Version einer SpdlyClips-ZIP mit Python oder None."""
+def zip_info(path):
+    """(Version, Laufzeit, Python dabei?) eines SpdlyClips-Pakets oder None."""
     try:
         with zipfile.ZipFile(path) as z:
-            if "SpdlyClips/installieren.py" not in z.namelist():
-                return None
+            names = set(z.namelist())
             text = z.read("SpdlyClips/spdly/__init__.py").decode("utf-8")
-        return parse(re.search(r'VERSION = "([^"]+)"', text).group(1))
+            runtime = z.read("SpdlyClips/laufzeit.txt").decode("utf-8").strip()
+            z.getinfo("SpdlyClips/installieren.py")
+        return parse(re.search(r'VERSION = "([^"]+)"', text).group(1)), runtime, "SpdlyClips/python/pythonw.exe" in names
     except (OSError, KeyError, AttributeError, ValueError, zipfile.BadZipFile):
         return None
 
 
-def file_version(path):
-    return setup_version(path) if FROZEN else zip_version(path)
+def current_runtime():
+    try:
+        return (ROOT / "python" / "laufzeit.txt").read_text("utf-8").strip()
+    except OSError:
+        return ""
+
+
+def usable(info):
+    """Ein kleines Update passt nur zur selben Laufzeit, das ganze Paket immer."""
+    return info[2] or info[1] == current_runtime()
 
 
 def find_local(folder):
     best = None
     try:
-        files = [f for f in Path(folder).glob("SpdlyClips*") if re.fullmatch(ASSET, f.name)]
+        files = [*Path(folder).glob("SpdlyClips*.zip"), *Path(folder).glob("Update-SpdlyClips*.zip")]
     except OSError:
         return None
     for f in files:
-        v = file_version(f)
-        if v and v > parse(VERSION) and (best is None or v > best[0]):
-            best = (v, f)
-    return Update(".".join(map(str, best[0])), "Downloads-Ordner", best[1], None, None) if best else None
+        info = zip_info(f)
+        if info and usable(info) and info[0] > parse(VERSION) and (best is None or info[0] > best[0]):
+            best = (info[0], f)
+    return Update(".".join(map(str, best[0])), "Downloads-Ordner", best[1], None, None, None) if best else None
 
 
 def find_online(repo):
@@ -76,14 +73,17 @@ def find_online(repo):
     with urllib.request.urlopen(req, timeout=10) as r:
         data = json.load(r)
     v = parse(data.get("tag_name"))
-    asset = next((a for a in data.get("assets", [])
-                  if re.fullmatch(ASSET, a.get("name", ""))), None)
-    if not v or v <= parse(VERSION) or not asset:
+    if not v or v <= parse(VERSION):
         return None
-    url = asset["browser_download_url"]
-    if not url.startswith(f"https://github.com/{repo}/"):
-        return None
-    return Update(".".join(map(str, v)), f"GitHub ({repo})", None, url, asset.get("digest"))
+
+    def asset(pattern):
+        a = next((a for a in data.get("assets", []) if re.fullmatch(pattern, a.get("name", ""))), None)
+        return (a["browser_download_url"], a.get("digest")) if a and a["browser_download_url"].startswith(
+            f"https://github.com/{repo}/") else None
+    small, full = asset(r"Update-SpdlyClips-[\d.]+\.zip"), asset(r"SpdlyClips-[\d.]+\.zip")
+    if not small or not full:
+        return None                                       # wird noch gebaut
+    return Update(".".join(map(str, v)), f"GitHub ({repo})", None, *small, full)
 
 
 def find(folder, repo):
@@ -97,20 +97,11 @@ def find(folder, repo):
     return max(found, key=lambda u: parse(u.version), default=None), error
 
 
-def prepare(update, on_progress=lambda v: None):
-    """Lädt und prüft das Setup. Liefert den Pfad."""
-    if update.path is not None:
-        if file_version(update.path) != parse(update.version):
-            raise OSError("Die Datei im Downloads-Ordner hat sich geändert.")
-        return update.path
-    if not (update.digest or "").startswith("sha256:"):
+def _download(url, digest, path, on_progress):
+    if not (digest or "").startswith("sha256:"):
         raise OSError("GitHub liefert keine Prüfsumme. Das Update wurde nicht installiert.")
-    clean()
-    folder = cache_dir() / "Update"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / ("SpdlyClips-Setup.exe" if FROZEN else "SpdlyClips.zip")
     sha, size = hashlib.sha256(), 0
-    req = urllib.request.Request(update.url, headers={"User-Agent": "SpdlyClips"})
+    req = urllib.request.Request(url, headers={"User-Agent": "SpdlyClips"})
     with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         while chunk := r.read(1 << 18):
@@ -121,31 +112,44 @@ def prepare(update, on_progress=lambda v: None):
             f.write(chunk)
             if total:
                 on_progress(size / total)
-    if update.digest != f"sha256:{sha.hexdigest()}":
+    if digest != f"sha256:{sha.hexdigest()}":
         path.unlink(missing_ok=True)
         raise OSError("Die Prüfsumme stimmt nicht. Das Update wurde nicht installiert.")
+
+
+def prepare(update, on_progress=lambda v: None):
+    """Lädt und prüft das Update. Meist reicht der kleine Programmcode, sonst kommt das ganze Paket."""
+    path = update.path
+    if path is None:
+        clean()
+        path = cache_dir() / "Update" / "SpdlyClips.zip"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _download(update.url, update.digest, path, on_progress)
+        info = zip_info(path)
+        if info and not usable(info):
+            _download(*update.full, path, on_progress)
+    info = zip_info(path)
+    if not info or info[0] != parse(update.version) or not usable(info):
+        raise OSError("Das Paket enthält nicht die erwartete Version.")
     return path
 
 
-def install(path, local):
+def install(path):
     """Installiert ohne Konsole. SpdlyClips wird dabei beendet, ersetzt und neu gestartet."""
-    (cache_dir() / "Update" / "status.txt").unlink(missing_ok=True)
-    if not FROZEN:
-        folder = cache_dir() / "Update"
-        shutil.rmtree(folder / "SpdlyClips", ignore_errors=True)
-        folder.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(path) as z:
-            z.extractall(folder)
-        # Das normale Python benutzen, denn die eigene Umgebung wird ausgetauscht
-        python = Path(getattr(sys, "_base_executable", sys.executable)).with_name("python.exe")
-        with open(folder / "installation.log", "wb") as log:
-            subprocess.Popen([str(python), "-X", "utf8", str(folder / "SpdlyClips" / "installieren.py")],
-                             cwd=folder / "SpdlyClips", creationflags=0x08000000, stdin=subprocess.DEVNULL, stdout=log,
-                             stderr=subprocess.STDOUT)
-    elif local:
-        win.shell_run(path, SILENT)
-    else:
-        subprocess.Popen(f'"{path}" {SILENT}', cwd=path.parent, creationflags=0x08000000)
+    folder = cache_dir() / "Update"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "status.txt").unlink(missing_ok=True)
+    source = folder / "SpdlyClips"
+    shutil.rmtree(source, ignore_errors=True)
+    with zipfile.ZipFile(path) as z:
+        z.extractall(folder)
+    # Bringt das Paket ein neues Python mit, läuft die Installation damit. Das alte wird ja ersetzt.
+    python = source / "python" / "python.exe"
+    if not python.exists():
+        python = Path(sys.executable).with_name("python.exe")
+    with open(folder / "installation.log", "wb") as log:
+        subprocess.Popen([str(python), "-X", "utf8", str(source / "installieren.py")], cwd=source,
+                         creationflags=0x08000000, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
 
 
 def status():

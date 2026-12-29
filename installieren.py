@@ -1,31 +1,43 @@
 # SpdlyClips - Clip-Programm für Windows
 # Autor: SpeedDenis
 # KI-generiert: Dieses Programm wurde mit KI generiert.
-"""Installiert die Variante mit Python für den angemeldeten Benutzer. Es entsteht keine eigene EXE.
+"""Installiert oder aktualisiert SpdlyClips für den angemeldeten Benutzer.
 
-Läuft mit dem normalen Python und braucht selbst keine Zusatzpakete. Das laufende SpdlyClips wird erst
-beendet, wenn die neue Version fertig vorbereitet und geprüft ist.
+Läuft mit dem mitgelieferten Python. Das laufende SpdlyClips wird erst beendet, wenn die neue Version
+vorbereitet und geprüft ist. Mit --fenster gibt es ein Fenster mit Fortschritt.
 """
 import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
-LOCAL = Path(os.environ["LOCALAPPDATA"])
+LOCAL = Path(os.environ.get("LOCALAPPDATA", ""))
 TARGET = LOCAL / "Programs" / "SpdlyClips"
 CACHE = LOCAL / "SpdlyClips"
 STATUS = CACHE / "Update" / "status.txt"
 NEW = TARGET / "neu"
-OLD_FILES = ("SpdlyClips.exe", "_internal", "main.py", "spdly", "licenses", "requirements.txt", "SpdlyClips.spec",
-             "version_info.txt", "Installieren.bat", "installieren.py", "unins000.exe", "unins000.dat", "unins000.msg")
+CODE = ("main.py", "installieren.py", "LIESMICH.txt", "LIZENZEN_UND_HINWEISE.txt", "laufzeit.txt", "spdly", "licenses")
+# Dateien aus älteren Versionen (eigene EXE oder eigene Python-Umgebung)
+OLD_FILES = ("SpdlyClips.exe", "_internal", ".venv", "requirements.txt", "SpdlyClips.spec", "version_info.txt",
+             "Installieren.bat")
 HIDDEN = 0x08000000
 
 
+class Report:
+    """Meldungen für Fenster, Protokoll und Update-Anzeige."""
+    on_text = staticmethod(lambda text: None)
+    on_progress = staticmethod(lambda value: None)
+    blocked = []                                           # Bausteine, die Windows nicht laden lässt
+
+
 def step(text):
-    print(f">>> {text}", flush=True)
+    if sys.stdout:
+        print(f">>> {text}", flush=True)
+    Report.on_text(text)
     try:
         STATUS.parent.mkdir(parents=True, exist_ok=True)
         STATUS.write_text(text, "utf-8")
@@ -33,121 +45,231 @@ def step(text):
         pass
 
 
-def run(*cmd, **kw):
+def run(*cmd, timeout=300):
     r = subprocess.run([str(c) for c in cmd], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                       creationflags=HIDDEN, **kw)
+                       creationflags=HIDDEN, timeout=timeout)
     text = r.stdout.decode("utf-8", "replace").strip()
-    if text:
+    if text and sys.stdout:
         print(text, flush=True)
     if r.returncode:
         raise RuntimeError(f"Schritt fehlgeschlagen ({r.returncode}): {text[-600:]}")
+    return text
 
 
-def remove(path):
-    for attempt in range(20):
-        try:
-            if path.is_dir():
-                shutil.rmtree(path)
-            else:
-                path.unlink(missing_ok=True)
-            return
-        except OSError:
-            if attempt == 19:
-                raise
-            time.sleep(1)
-
-
-def move(old, new):
+def retry(action):
     """Virenscanner halten neue Dateien manchmal kurz fest, daher mehrere Versuche."""
     for attempt in range(30):
         try:
-            os.replace(old, new)
-            return
+            return action()
         except OSError:
             if attempt == 29:
                 raise
             time.sleep(1)
 
 
-def python_of(venv, name="python.exe"):
-    return venv / "Scripts" / name
+def remove(path):
+    retry(lambda: shutil.rmtree(path) if path.is_dir() else path.unlink(missing_ok=True))
+
+
+def read(path):
+    try:
+        return path.read_text("utf-8").strip()
+    except OSError:
+        return ""
+
+
+def copy_tree(source, target):
+    files = [f for f in source.rglob("*") if f.is_file() and "__pycache__" not in f.parts]
+    total, done, shown = sum(f.stat().st_size for f in files) or 1, 0, 0.0
+    for f in files:
+        to = target / f.relative_to(source)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, to)
+        done += f.stat().st_size
+        if done / total - shown > 0.005:
+            shown = done / total
+            Report.on_progress(shown)
 
 
 def prepare():
-    """Legt die neue Version neben die alte. Liefert die vorbereitete Python-Umgebung oder None, wenn die alte passt."""
-    remove(NEW)
+    """Legt die neue Version neben die alte und prüft sie. True, wenn auch Python ausgetauscht wird."""
+    retry(lambda: shutil.rmtree(NEW, ignore_errors=False) if NEW.exists() else None)
     NEW.mkdir(parents=True)
-    ignore = shutil.ignore_patterns("__pycache__")
-    shutil.copytree(SOURCE / "spdly", NEW / "spdly", ignore=ignore, copy_function=shutil.copyfile)
-    shutil.copytree(SOURCE / "licenses", NEW / "licenses", copy_function=shutil.copyfile)
-    for name in ("main.py", "requirements.txt"):
-        shutil.copyfile(SOURCE / name, NEW / name)
-    current, wanted = TARGET / ".venv", f"{sys.version}\n" + (SOURCE / "requirements.txt").read_text("utf-8")
-    try:
-        same = (current / "bausteine.txt").read_text("utf-8") == wanted
-        if same:
-            step("Neue Version wird geprüft")
-            run(python_of(current), NEW / "main.py", "--selbsttest")
-            return None
-    except (OSError, RuntimeError):
-        pass
-    step("Bausteine werden geladen (kann ein paar Minuten dauern)")
-    venv = NEW / ".venv"
-    run(sys.executable, "-m", "venv", venv)
-    pip = [python_of(venv), "-m", "pip", "install", "-q", "--disable-pip-version-check"]
-    run(*pip, "-r", SOURCE / "requirements.txt")
-    run(*pip, "--no-deps", "--only-binary=:all:", "pyrnnoise", "proc-tap")
+    for name in CODE:
+        if (SOURCE / name).is_dir():
+            copy_tree(SOURCE / name, NEW / name)
+        else:
+            shutil.copyfile(SOURCE / name, NEW / name)
+    wanted = read(SOURCE / "laufzeit.txt")
+    python, bring = TARGET / "python", False
+    if read(python / "laufzeit.txt") != wanted:
+        if read(SOURCE / "python" / "laufzeit.txt") != wanted:
+            raise RuntimeError("Dieses Update passt nicht zur installierten Version. Lade das ganze Paket.")
+        step("Dateien werden kopiert")
+        copy_tree(SOURCE / "python", NEW / "python")
+        python, bring = NEW / "python", True
     step("Neue Version wird geprüft")
-    run(python_of(venv), NEW / "main.py", "--selbsttest")
-    (venv / "bausteine.txt").write_text(wanted, "utf-8")
-    return venv
+    text = run(python / "python.exe", "-X", "utf8", NEW / "main.py", "--selbsttest")
+    Report.blocked = [line[11:] for line in text.splitlines() if line.startswith("BLOCKIERT: ")]
+    return bring
 
 
 def quit_running():
-    exe, pyw = TARGET / "SpdlyClips.exe", python_of(TARGET / ".venv", "pythonw.exe")
-    cmd = [exe] if exe.exists() else [pyw, TARGET / "main.py"] if pyw.exists() else None
-    if cmd:
+    main = TARGET / "main.py"
+    for program in (TARGET / "python" / "pythonw.exe", TARGET / "SpdlyClips.exe", TARGET / ".venv/Scripts/pythonw.exe"):
+        if not program.exists():
+            continue
+        cmd = [str(program)] + ([] if program.name == "SpdlyClips.exe" else [str(main)]) + ["--beenden"]
         try:
-            subprocess.run([*map(str, cmd), "--beenden"], timeout=60, creationflags=HIDDEN, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except (OSError, subprocess.TimeoutExpired):
-            pass                                           # z. B. EXE in Quarantäne
-    lock = CACHE / "spdly.lock"
-    for _ in range(120):
-        try:
-            lock.unlink(missing_ok=True)
+            subprocess.run(cmd, timeout=60, creationflags=HIDDEN, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
             break
-        except OSError:
-            time.sleep(1)
-    else:
-        raise RuntimeError("SpdlyClips läuft noch. Beende es im Infobereich und versuche es erneut.")
-    time.sleep(2)
+        except (OSError, subprocess.TimeoutExpired):
+            pass                                           # z. B. alte EXE in Quarantäne
+    for name in ("SpdlyClips", "Spdly"):                   # „Spdly“: Version 1.x
+        lock = LOCAL / name / "spdly.lock"
+        for _ in range(120):
+            try:
+                lock.unlink(missing_ok=True)
+                break
+            except OSError:
+                if name == "Spdly":
+                    step("Das alte Spdly läuft noch. Beende es bitte im Infobereich.")
+                time.sleep(1)
+        else:
+            raise RuntimeError("SpdlyClips läuft noch. Beende es im Infobereich und versuche es erneut.")
+    time.sleep(1)
+
+
+def install():
+    step("SpdlyClips wird vorbereitet")
+    TARGET.mkdir(parents=True, exist_ok=True)
+    first_time = not (TARGET / "python").exists()
+    bring = prepare()
+    step("SpdlyClips wird installiert" + ("" if first_time else " und startet gleich neu"))
+    quit_running()
+    for name in OLD_FILES + (("unins000.exe", "unins000.dat", "unins000.msg") if first_time else ()):
+        remove(TARGET / name)
+    for name in CODE + (("python",) if bring else ()):
+        remove(TARGET / name)
+        retry(lambda name=name: os.replace(NEW / name, TARGET / name))
+    remove(NEW)
+    run(TARGET / "python" / "python.exe", TARGET / "main.py", "--einrichten")
+    step("Fertig!")
+
+
+def start_app():
+    subprocess.Popen([str(TARGET / "python" / "pythonw.exe"), str(TARGET / "main.py")], cwd=TARGET, creationflags=HIDDEN,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def guarded():
+    """Liefert den Fehlertext oder None."""
+    try:
+        install()
+        return None
+    except Exception as e:
+        shutil.rmtree(NEW, ignore_errors=True)
+        step(f"FEHLER: {e}")
+        return str(e)
+
+
+def window():
+    from PySide6.QtCore import QObject, Qt, QTimer, Signal
+    from PySide6.QtGui import QIcon, QPixmap
+    from PySide6.QtWidgets import QApplication, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+
+    class Link(QObject):
+        text = Signal(str)
+        progress = Signal(float)
+        done = Signal(object)
+    app = QApplication([])
+    logo_file = str(SOURCE / "spdly" / "assets" / "spdly-logo-512.png")
+    app.setWindowIcon(QIcon(logo_file))
+    link, w = Link(), QWidget()
+    w.setWindowTitle("SpdlyClips installieren")
+    w.setFixedSize(460, 380)
+    w.setStyleSheet("QWidget { background: #0D0C08; color: #F4F0E2; font-family: 'Segoe UI'; font-size: 10pt; }"
+                    "QLabel#t { color: #F5C22B; font-size: 20pt; font-weight: 700; } QLabel#k { color: #B5AD94; }"
+                    "QProgressBar { background: #3A3420; border: none; border-radius: 4px; max-height: 8px; }"
+                    "QProgressBar::chunk { background: #F5C22B; border-radius: 4px; }"
+                    "QPushButton { background: #F5C22B; color: #14110A; font-weight: 600; border: none;"
+                    " border-radius: 6px; padding: 9px 22px; } QPushButton:hover { background: #FFD65A; }")
+    col = QVBoxLayout(w)
+    col.setContentsMargins(36, 28, 36, 28)
+    col.setSpacing(12)
+    logo, title, text, bar = QLabel(), QLabel("SpdlyClips"), QLabel(), QProgressBar()
+    logo.setPixmap(QPixmap(logo_file).scaled(110, 110, Qt.AspectRatioMode.KeepAspectRatio,
+                                             Qt.TransformationMode.SmoothTransformation))
+    title.setObjectName("t")
+    text.setWordWrap(True)
+    text.setMinimumHeight(56)
+    bar.setTextVisible(False)
+    bar.setRange(0, 0)
+    foot = QLabel("von SpeedDenis · KI-generiert")
+    foot.setObjectName("k")
+    button = QPushButton("SpdlyClips starten")
+    button.hide()
+    for item in (logo, title, text):
+        item.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        col.addWidget(item)
+    col.addWidget(bar)
+    col.addWidget(button, 0, Qt.AlignmentFlag.AlignCenter)
+    col.addStretch(1)
+    foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    col.addWidget(foot)
+    state = {"error": None, "busy": True}
+
+    def show_progress(value):
+        bar.setRange(0, 1000)
+        bar.setValue(int(value * 1000))
+
+    def show_text(value):
+        text.setText(value)
+        bar.setRange(0, 0)
+
+    def finish(error):
+        state.update(error=error, busy=False)
+        bar.hide()
+        if error:
+            text.setText(f"Die Installation hat nicht geklappt.\n{error[:300]}")
+            button.setText("Schließen")
+        else:
+            text.setText("Fertig! Du findest SpdlyClips im Startmenü und auf dem Desktop."
+                         + (f"\nWindows blockiert: {', '.join(Report.blocked)}." if Report.blocked else ""))
+        button.show()
+        button.setFocus()
+        if "--auto" in sys.argv:
+            QTimer.singleShot(500, click)
+
+    def click():
+        if not state["error"]:
+            start_app()
+        state["closed"] = True
+        w.close()
+
+    def close_event(event):
+        event.ignore() if state["busy"] else event.accept()
+    w.closeEvent = close_event
+    button.clicked.connect(click)
+    link.text.connect(show_text)
+    link.progress.connect(show_progress)
+    link.done.connect(finish)
+    Report.on_text, Report.on_progress = link.text.emit, link.progress.emit
+    w.show()
+    threading.Thread(target=lambda: link.done.emit(guarded()), daemon=True).start()
+    app.exec()
+    return 1 if state["error"] else 0
 
 
 def main():
-    step("SpdlyClips wird vorbereitet")
-    venv = prepare()
-    step("SpdlyClips wird installiert und startet gleich neu")
-    quit_running()
-    for name in OLD_FILES:
-        remove(TARGET / name)
-    if venv:
-        remove(TARGET / ".venv")
-    for item in list(NEW.iterdir()):
-        move(item, TARGET / item.name)
-    remove(NEW)
-    run(python_of(TARGET / ".venv"), TARGET / "main.py", "--einrichten")
-    step("Fertig! SpdlyClips startet jetzt. Du findest es im Startmenü und auf dem Desktop.")
-    if "--ohne-start" not in sys.argv:
-        subprocess.Popen([str(python_of(TARGET / ".venv", "pythonw.exe")), str(TARGET / "main.py")], cwd=TARGET,
-                         creationflags=HIDDEN, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL)
+    if "--fenster" in sys.argv:
+        return window()
+    error = guarded()
+    if not error and "--ohne-start" not in sys.argv:
+        start_app()
+    return 1 if error else 0
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:
-        step(f"FEHLER: {e}")
-        shutil.rmtree(NEW, ignore_errors=True)
-        sys.exit(1)
+    sys.exit(main())

@@ -22,7 +22,7 @@ LOW_PRIO = 0x00004000 if sys.platform == "win32" else 0
 
 def find_ffmpeg():
     name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
-    base = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+    base = Path(__file__).resolve().parent
     for p in (base / name, base.parent / name):
         if p.is_file():
             return str(p)

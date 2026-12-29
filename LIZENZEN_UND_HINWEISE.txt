@@ -5,9 +5,8 @@ Du darfst es privat kostenlos nutzen. Es kommt ohne Gewähr. Die gesetzliche Haf
 Vorsatz und grobe Fahrlässigkeit, bleibt davon unberührt.
 
 VERWENDETE SOFTWARE
-SpdlyClips benutzt die folgende Software. Das Setup enthält sie, bei der Variante mit Python lädt
-dein PC sie von PyPI. Jede steht unter ihrer eigenen Lizenz. Beim Setup liegen die Lizenztexte
-im Programmordner unter _internal\licenses und in den Ordnern „*.dist-info“:
+SpdlyClips enthält die folgende Software. Jede steht unter ihrer eigenen Lizenz. Die Lizenztexte
+liegen im Programmordner unter licenses und python (LICENSE.txt sowie Lib\site-packages\*.dist-info).
 
   FFmpeg (mit x264)        GPL Version 3          https://ffmpeg.org
   imageio-ffmpeg           BSD-2-Clause           https://github.com/imageio/imageio-ffmpeg
@@ -23,7 +22,6 @@ im Programmordner unter _internal\licenses und in den Ordnern „*.dist-info“:
   ProcTap (proc-tap)       MIT                    https://pypi.org/project/proc-tap
   webrtcvad-wheels         MIT                    https://pypi.org/project/webrtcvad-wheels
   mss, comtypes, pycaw     MIT                    https://pypi.org
-  PyInstaller              GPL 2+ mit Ausnahme    https://pyinstaller.org
   Python                   PSF-Lizenz             https://www.python.org
 
 QUELLCODE
@@ -31,7 +29,7 @@ QUELLCODE
   https://www.gyan.dev/ffmpeg/builds, mitgeliefert durch imageio-ffmpeg. Der FFmpeg-Quellcode
   der enthaltenen Version liegt bei jeder Veröffentlichung auf GitHub bei. Bibliotheken wie x264
   gibt es unter https://code.videolan.org/videolan/x264 und den Links auf der Build-Seite.
-- Qt, PySide6 und soxr liegen als eigene Dateien im Ordner _internal und dürfen dort durch
+- Qt, PySide6 und soxr liegen als eigene Dateien im Ordner python\Lib\site-packages und dürfen dort durch
   eigene Versionen ersetzt werden. Quellcode: https://download.qt.io und
   https://github.com/dofuuz/python-soxr
 - SpdlyClips: https://github.com/Muellmiregal/SpdlyClips
@@ -48,7 +46,6 @@ AUFNEHMEN UND TEILEN
 
 DATENSCHUTZ
 SpdlyClips sammelt keine Daten und hat keine Werbung. Clips und Einstellungen bleiben auf deinem PC.
-Die Variante mit Python lädt bei der Installation Pakete von PyPI.
 Suchst du auf GitHub nach Updates (automatisch
 nur, wenn du es einschaltest), erhalten GitHub und beim Herunterladen dessen Server deine
 IP-Adresse. https://docs.github.com/site-policy/privacy-policies

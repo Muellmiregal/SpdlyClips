@@ -966,7 +966,7 @@ class SpdlyApp:
     def _update_ready(self, path, error):
         if not error:
             try:
-                updater.install(path, self.update.path is not None)     # beendet und ersetzt SpdlyClips
+                updater.install(path)     # beendet und ersetzt SpdlyClips
                 self.window.update_button.setText("Wird installiert …")
                 self._progress_bar.setValue(1000)
                 self._progress_text.setText("Wird installiert. SpdlyClips startet gleich neu.")
