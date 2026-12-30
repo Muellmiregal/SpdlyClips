@@ -51,9 +51,10 @@ def broken(req, timeout=None, context=None):
 
 
 urllib.request.urlopen = broken
-online = updater.find_online("Muellmiregal/SpdlyClips")
-assert online and len(calls) == 2 and calls[1].verify_mode == ssl.CERT_REQUIRED and calls[1].check_hostname, calls
-print("Mozilla-Liste erreicht GitHub:", online.version)
+# Nur die Verbindung zählt: Während eine Veröffentlichung gebaut wird, hängen noch keine Dateien daran
+updater.find_online("Muellmiregal/SpdlyClips")
+assert len(calls) == 2 and calls[1].verify_mode == ssl.CERT_REQUIRED and calls[1].check_hostname, calls
+print("Mozilla-Liste erreicht GitHub")
 # Gegenprobe: ein Server mit falschem Zertifikat wird auch mit der eigenen Liste abgelehnt
 temp = Path(tempfile.mkdtemp())
 openssl = shutil.which("openssl") or r"C:\Program Files\Git\usr\bin\openssl.exe"

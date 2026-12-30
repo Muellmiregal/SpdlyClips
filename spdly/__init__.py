@@ -3,4 +3,4 @@
 # KI-generiert: Dieses Programm wurde mit KI generiert.
 APP_NAME = "SpdlyClips"
 AUTHOR = "SpeedDenis"
-VERSION = "2.3.2"
+VERSION = "2.3.3"
