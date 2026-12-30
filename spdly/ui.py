@@ -873,7 +873,7 @@ class SpdlyApp:
             sig.connect(lambda _: QTimer.singleShot(500, self.window.fill_monitors))
         self.core.start()
         if cfg["last_version"] != VERSION:
-            if cfg["last_version"]:
+            if cfg["last_version"] or cfg["notice"]:       # 2.3.0 und älter merkten sich die Version nicht
                 QTimer.singleShot(2500, self._show_updated)
             try:
                 cfg.set("last_version", VERSION)
