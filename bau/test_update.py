@@ -3,7 +3,10 @@
 import functools
 import hashlib
 import http.server
+import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
@@ -51,13 +54,24 @@ urllib.request.urlopen = broken
 online = updater.find_online("Muellmiregal/SpdlyClips")
 assert online and len(calls) == 2 and calls[1].verify_mode == ssl.CERT_REQUIRED and calls[1].check_hostname, calls
 print("Mozilla-Liste erreicht GitHub:", online.version)
+# Gegenprobe: ein Server mit falschem Zertifikat wird auch mit der eigenen Liste abgelehnt
+temp = Path(tempfile.mkdtemp())
+openssl = shutil.which("openssl") or r"C:\Program Files\Git\usr\bin\openssl.exe"
+subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost", "-addext",
+                "subjectAltName=DNS:localhost", "-keyout", str(temp / "k.pem"), "-out", str(temp / "c.pem")], check=True,
+               capture_output=True)
+fake = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls.load_cert_chain(temp / "c.pem", temp / "k.pem")
+fake.socket = tls.wrap_socket(fake.socket, server_side=True)
+threading.Thread(target=fake.serve_forever, daemon=True).start()
 try:
-    updater.open_url(urllib.request.Request("https://expired.badssl.com/"), 15)
+    updater.open_url(urllib.request.Request(f"https://localhost:{fake.server_port}/"), 15)
 except urllib.error.URLError as e:
     assert isinstance(e.reason, ssl.SSLCertVerificationError), e
-    print("Wirklich abgelaufenes Zertifikat abgelehnt:", updater.explain(e))
+    print("Falsches Zertifikat abgelehnt:", updater.explain(e))
 else:
-    raise SystemExit("Abgelaufenes Zertifikat wurde angenommen")
+    raise SystemExit("Falsches Zertifikat wurde angenommen")
 urllib.request.urlopen = normal
 update = updater.Update(VERSION, "Test", None, *link(small), link(full))
 real, updater.current_runtime = updater.current_runtime, lambda: "andere Laufzeit"
