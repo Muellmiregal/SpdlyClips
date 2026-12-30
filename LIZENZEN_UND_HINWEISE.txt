@@ -22,6 +22,7 @@ liegen im Programmordner unter licenses und python (LICENSE.txt sowie Lib\site-p
   ProcTap (proc-tap)       MIT                    https://pypi.org/project/proc-tap
   webrtcvad-wheels         MIT                    https://pypi.org/project/webrtcvad-wheels
   mss, comtypes, pycaw     MIT                    https://pypi.org
+  certifi (Zertifikate)    MPL 2.0                https://github.com/certifi/python-certifi
   Python                   PSF-Lizenz             https://www.python.org
 
 QUELLCODE

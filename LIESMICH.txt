@@ -1,4 +1,4 @@
-﻿SPDLYCLIPS 2.3.1
+﻿SPDLYCLIPS 2.3.2
 Autor: SpeedDenis
 Dieses Programm wurde mit KI generiert.
 

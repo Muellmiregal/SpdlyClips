@@ -6,8 +6,10 @@ import hashlib
 import json
 import re
 import shutil
+import ssl
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 from collections import namedtuple
@@ -64,13 +66,42 @@ def find_local(folder):
     return Update(".".join(map(str, best[0])), "Downloads-Ordner", best[1], None, None, None) if best else None
 
 
+def open_url(req, timeout):
+    """Öffnet eine Adresse mit geprüftem Zertifikat.
+
+    Manche PCs haben abgelaufene Stammzertifikate in Windows, über die Python stolpert. Dann wird mit der
+    mitgelieferten Mozilla-Liste erneut geprüft. Ohne gültiges Zertifikat gibt es nie eine Verbindung.
+    """
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.URLError as e:
+        if not isinstance(e.reason, ssl.SSLCertVerificationError):
+            raise
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)          # prüft Zertifikat und Namen
+    context.load_verify_locations(cafile=str(ROOT / "spdly" / "assets" / "cacert.pem"))
+    return urllib.request.urlopen(req, timeout=timeout, context=context)
+
+
+def explain(error):
+    """Verständlicher Text zu einem Verbindungsfehler."""
+    if isinstance(error, urllib.error.HTTPError):
+        return "Auf GitHub wurde keine Veröffentlichung gefunden." if error.code == 404 else \
+            "GitHub nimmt gerade keine Anfragen an. Versuche es später noch einmal."
+    if isinstance(getattr(error, "reason", None), ssl.SSLCertVerificationError):
+        return ("Die sichere Verbindung zu GitHub ließ sich nicht prüfen. Stimmen Datum und Uhrzeit deines PCs? "
+                "Auch ein Virenscanner kann die Ursache sein.")
+    if isinstance(error, (urllib.error.URLError, TimeoutError)):
+        return "GitHub ist nicht erreichbar. Prüfe deine Internetverbindung."
+    return f"Die Update-Suche hat nicht geklappt ({error})."
+
+
 def find_online(repo):
     """Neueste Veröffentlichung eines öffentlichen GitHub-Projekts („name/projekt“)."""
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo or ""):
         return None
     req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest",
                                  headers={"User-Agent": "SpdlyClips", "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    with open_url(req, 10) as r:
         data = json.load(r)
     v = parse(data.get("tag_name"))
     if not v or v <= parse(VERSION):
@@ -92,7 +123,7 @@ def find(folder, repo):
     try:
         online = find_online(repo)
     except Exception as e:
-        error = f"GitHub ist nicht erreichbar oder das Projekt hat keine Veröffentlichung ({e})."
+        error = explain(e)
     found = [u for u in (local, online) if u]
     return max(found, key=lambda u: parse(u.version), default=None), error
 
@@ -102,7 +133,7 @@ def _download(url, digest, path, on_progress):
         raise OSError("GitHub liefert keine Prüfsumme. Das Update wurde nicht installiert.")
     sha, size = hashlib.sha256(), 0
     req = urllib.request.Request(url, headers={"User-Agent": "SpdlyClips"})
-    with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as f:
+    with open_url(req, 30) as r, open(path, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         while chunk := r.read(1 << 18):
             size += len(chunk)

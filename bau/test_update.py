@@ -32,6 +32,33 @@ for bad in ("sha256:" + "0" * 64, None):
         print("abgelehnt:", e)
     else:
         raise SystemExit("Falsche Prüfsumme wurde angenommen")
+# Abgelaufenes Stammzertifikat in Windows: Die mitgelieferte Liste muss einspringen, aber nie ungeprüft
+import ssl  # noqa: E402
+import urllib.error  # noqa: E402
+import urllib.request  # noqa: E402
+
+normal, calls = urllib.request.urlopen, []
+
+
+def broken(req, timeout=None, context=None):
+    calls.append(context)
+    if context is None:
+        raise urllib.error.URLError(ssl.SSLCertVerificationError("certificate has expired"))
+    return normal(req, timeout=timeout, context=context)
+
+
+urllib.request.urlopen = broken
+online = updater.find_online("Muellmiregal/SpdlyClips")
+assert online and len(calls) == 2 and calls[1].verify_mode == ssl.CERT_REQUIRED and calls[1].check_hostname, calls
+print("Mozilla-Liste erreicht GitHub:", online.version)
+try:
+    updater.open_url(urllib.request.Request("https://expired.badssl.com/"), 15)
+except urllib.error.URLError as e:
+    assert isinstance(e.reason, ssl.SSLCertVerificationError), e
+    print("Wirklich abgelaufenes Zertifikat abgelehnt:", updater.explain(e))
+else:
+    raise SystemExit("Abgelaufenes Zertifikat wurde angenommen")
+urllib.request.urlopen = normal
 update = updater.Update(VERSION, "Test", None, *link(small), link(full))
 real, updater.current_runtime = updater.current_runtime, lambda: "andere Laufzeit"
 assert updater.prepare(update).stat().st_size == full.stat().st_size, "ganzes Paket erwartet"
