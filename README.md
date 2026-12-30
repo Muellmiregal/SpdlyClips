@@ -20,6 +20,8 @@ Du brauchst nichts weiter, auch kein Python. Beide Dateien liegen unter [Release
 
 SpdlyClips ist nicht signiert, deshalb kann Windows vor einem unbekannten Herausgeber warnen. Schalte deinen Virenschutz dafür nicht aus.
 
+„Source code“ und `Update-SpdlyClips-….zip` sind nicht zum Installieren gedacht.
+
 Updates installierst du danach direkt im Programm.
 
 Alles Weitere steht in [LIESMICH.txt](LIESMICH.txt).

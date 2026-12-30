@@ -74,7 +74,7 @@ shutil.copyfile(ROOT / "Installieren.bat", APP / "Installieren.bat")
 for name in ("spdly", "licenses"):
     shutil.copytree(ROOT / name, APP / name, ignore=shutil.ignore_patterns("__pycache__"))
 (APP / "laufzeit.txt").write_text(runtime, "utf-8")
-code = sorted(f for f in APP.rglob("*") if f.is_file())
+code = sorted(f for f in APP.rglob("*") if f.is_file() and f.name != "Installieren.bat")
 if "--nur-code" not in sys.argv:
     build_runtime(APP / "python")
     everything = sorted(f for f in APP.rglob("*") if f.is_file())

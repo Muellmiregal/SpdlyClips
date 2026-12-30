@@ -872,6 +872,13 @@ class SpdlyApp:
         for sig in (qt.screenAdded, qt.screenRemoved):
             sig.connect(lambda _: QTimer.singleShot(500, self.window.fill_monitors))
         self.core.start()
+        if cfg["last_version"] != VERSION:
+            if cfg["last_version"]:
+                QTimer.singleShot(2500, self._show_updated)
+            try:
+                cfg.set("last_version", VERSION)
+            except OSError:
+                pass
         self.update_timer = QTimer()
         self.update_timer.timeout.connect(self.check_updates)
         self.update_timer.start(30 * 60 * 1000)
@@ -891,6 +898,10 @@ class SpdlyApp:
         self.apply_autostart()
 
     # ---------- Updates ----------
+    def _show_updated(self):
+        self.window.update_text.setText(f"Version {VERSION}, gerade aktualisiert.")
+        self._message("Update installiert", f"Auf Version {VERSION} aktualisiert.")
+
     def check_updates(self, manual=False):
         if self._updating:
             return

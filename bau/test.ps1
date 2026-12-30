@@ -86,9 +86,26 @@ Check ($p.ExitCode -eq 0) "Installation mit Fenster ($($p.ExitCode))"
 Check (New-Start @()) "SpdlyClips läuft"
 Check (-not (Test-Path "$app\SpdlyClips.exe") -and -not (Test-Path "$app\_internal") -and -not (Test-Path "$app\unins000.exe")) "Alte Dateien entfernt"
 Check ((Entries).Count -eq 1 -and (Entries)[0].DisplayVersion -eq $Version) "Ein Eintrag mit Version $Version"
-Check ((Get-Content $settings -Raw | ConvertFrom-Json).clip_seconds -eq 5) "Einstellungen bleiben"
+$werte = Get-Content $settings -Raw | ConvertFrom-Json
+Check ($werte.clip_seconds -eq 5 -and $werte.last_version -eq $Version) "Einstellungen bleiben"
 Check (F10) "F10 speichert einen Clip"
 Update-Test
+
+Write-Host "---------- Kleines Update von 2.3.0"
+Invoke-WebRequest "https://github.com/Muellmiregal/SpdlyClips/releases/download/v2.3.0/SpdlyClips-2.3.0.zip" -OutFile "$env:RUNNER_TEMP\v230.zip"
+Expand-Archive "$env:RUNNER_TEMP\v230.zip" "$env:RUNNER_TEMP\v230" -Force
+$alt = Ids
+Push-Location "$env:RUNNER_TEMP\v230\SpdlyClips"
+& python\python.exe -X utf8 installieren.py
+Pop-Location
+Check (New-Start $alt) "Version 2.3.0 läuft"
+Check ((Get-Content "$app\spdly\__init__.py" -Raw) -match "2\.3\.0") "Es ist wirklich 2.3.0"
+$alt = Ids
+$out = (Resolve-Path Output).Path
+& "$app\python\python.exe" -X utf8 -c "import sys; sys.path.insert(0, r'$app'); from spdly import updater as u; x = u.find_local(r'$out'); print(x); i = u.zip_info(r'$out\Update-SpdlyClips-$Version.zip'); assert u.usable(i), 'Laufzeit passt nicht'; u.install(r'$out\Update-SpdlyClips-$Version.zip')"
+Check ($LASTEXITCODE -eq 0) "2.3.0 nimmt das kleine Update an"
+Check (New-Start $alt) "Update von 2.3.0 läuft"
+Check ((Get-Content $settings -Raw | ConvertFrom-Json).last_version -eq $Version) "Neue Version $Version ist aktiv"
 
 Write-Host "---------- Ganzes Paket über laufende Version, wie der Knopf in 2.1"
 $alt = Ids

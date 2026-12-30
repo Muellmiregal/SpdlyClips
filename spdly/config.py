@@ -15,6 +15,7 @@ DEFAULTS = {
     "source_mode": "monitor",        # monitor | window
     "marker_key": {"vk": 0x78, "mods": 0, "name": "F9"},
     "update_repo": "Muellmiregal/SpdlyClips",               # GitHub-Projekt „name/projekt“, leer = nur Downloads-Ordner
+    "last_version": "",              # zuletzt gestartete Version, für die Meldung nach einem Update
     "monitor": "",                   # Gerätename, leer = Hauptbildschirm
     "only_games": False,
     "resolution": "1920x1080",

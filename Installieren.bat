@@ -12,6 +12,12 @@ exit /b 0
 exit /b %errorlevel%
 
 :entpacken
-echo Bitte entpacke zuerst die ganze ZIP-Datei und starte dann Installieren.bat.
+echo In diesem Ordner fehlt das mitgelieferte Python. Zwei moegliche Gruende:
+echo.
+echo 1. Du hast die falsche Datei geladen, z. B. "Source code" oder "Update-SpdlyClips".
+echo    Richtig ist SpdlyClips-VERSION.zip, etwa 150 MB gross:
+echo    https://github.com/Muellmiregal/SpdlyClips/releases/latest
+echo 2. Die ZIP ist noch nicht ganz entpackt. Rechtsklick auf die ZIP, "Alle extrahieren".
+echo.
 pause
 exit /b 1
