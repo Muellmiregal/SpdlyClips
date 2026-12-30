@@ -554,6 +554,11 @@ class MainWindow(QMainWindow):
         only = self._check("Nur Spiele aufnehmen (kein Desktop, Browser oder Chat)", "only_games")
         form.addRow("", only)
 
+        if win.shows_border() or self.cfg["hide_border"]:
+            form.addRow("", self._check("Ohne gelben Rand aufnehmen (Windows 10)", "hide_border"))
+            form.addRow("", self._hint("Der Rand kommt von Windows. Ohne ihn fehlt der Mauszeiger im Clip. Bleibt das Bild "
+                                       "schwarz oder ruckelt es, schalte das wieder aus."))
+
         def mode():
             m = mon.isChecked()
             self.monitors.setEnabled(m)

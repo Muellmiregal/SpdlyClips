@@ -18,6 +18,7 @@ DEFAULTS = {
     "last_version": "",              # zuletzt gestartete Version, für die Meldung nach einem Update
     "monitor": "",                   # Gerätename, leer = Hauptbildschirm
     "only_games": False,
+    "hide_border": False,            # Windows 10: ohne gelben Rand aufnehmen
     "resolution": "1920x1080",
     "fps": 60,
     "quality": "Hoch",

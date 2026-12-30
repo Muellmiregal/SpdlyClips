@@ -97,6 +97,84 @@ class WgcSource:
             pass
 
 
+class DuplicationSource:
+    """Aufnahme über die Desktop-Duplizierung: ohne gelben Rand auf Windows 10, aber ohne Mauszeiger."""
+
+    def __init__(self, target, fps, sink):
+        self.target, self.fps, self.sink = target, fps, sink
+        self.finished = False
+        self.error = None
+        self._stop = False
+        self._ready = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        if not self._ready.wait(4):
+            self.stop()
+            raise RuntimeError(self.error or "keine Antwort")
+
+    def _place(self):
+        """Bildschirm und Ausschnitt (None = ganzer Bildschirm)."""
+        kind, value = self.target
+        if kind == "monitor":
+            return value, None
+        x, y, w, h = win.window_rect(value)
+        mons = win.list_monitors()
+        cx, cy = x + w // 2, y + h // 2
+        mon = next((m for m in mons if m.x <= cx < m.x + m.w and m.y <= cy < m.y + m.h), None)
+        return mon, (x, y, w, h)
+
+    def _run(self):
+        from windows_capture import DxgiDuplicationSession
+        session = index = None
+        while not self._stop:
+            t = time.perf_counter()
+            pause = 0
+            try:
+                kind, value = self.target
+                if kind == "window" and not win.window_alive(value):
+                    break
+                # Nur wenn das Fenster vorne ist, sonst wären fremde Fenster im Clip
+                if kind == "monitor" or win.foreground_window() == value or not self._ready.is_set():
+                    mon, box = self._place()
+                    if mon is None:
+                        raise RuntimeError("Bildschirm nicht gefunden")
+                    if session is None or index != mon.index:
+                        session = None                    # Windows erlaubt nur eine Sitzung je Bildschirm
+                        session, index = DxgiDuplicationSession(mon.index), mon.index
+                    frame = session.acquire_frame(0)      # nicht im Baustein warten, sonst stockt der Ton
+                    if frame is not None:
+                        if (frame.width, frame.height) != (mon.w, mon.h):
+                            raise RuntimeError("Bildschirm ist gedreht oder wechselt gerade die Auflösung")
+                        img = self._bgra(frame)
+                        if box:
+                            x, y = max(0, box[0] - mon.x), max(0, box[1] - mon.y)
+                            img = img[y:box[1] - mon.y + box[3], x:box[0] - mon.x + box[2]]
+                        front = kind == "monitor" or win.foreground_window() == value
+                        if front and img.shape[0] > 1 and img.shape[1] > 1 and not self._stop:
+                            self.sink(self, img)
+                        del img
+                    frame = None
+                    self._ready.set()
+            except Exception as e:  # z. B. Sperrbildschirm oder Wechsel ins Vollbild
+                self.error, session, pause = str(e), None, 0.3  # nur Text: der Fehler selbst hielte die Sitzung fest
+            time.sleep(max(0.001, pause, 1 / self.fps - (time.perf_counter() - t)))
+        frame = session = None
+        self.finished = True
+
+    @staticmethod
+    def _bgra(frame):
+        if frame.color_format == "bgra8":
+            return frame.to_numpy()
+        if frame.color_format == "rgba8":
+            return cv2.cvtColor(frame.to_numpy(), cv2.COLOR_RGBA2BGRA)
+        return cv2.cvtColor(np.ascontiguousarray(frame.to_bgr()), cv2.COLOR_BGR2BGRA)
+
+    def stop(self):
+        self._stop = True
+        if threading.current_thread() is not self._thread:
+            self._thread.join(1)                          # erst freigeben, dann darf die nächste Sitzung starten
+
+
 class GdiSource:
     """Ersatz, falls Windows Graphics Capture nicht verfügbar ist."""
 
@@ -146,6 +224,8 @@ class CaptureManager:
         self.source = None
         self.target = None
         self.use_gdi = False
+        self.hide_border = False
+        self._border_fails = 0
         self.paused = False
         self._size = (1920, 1080)
         self._lock = threading.Lock()
@@ -232,7 +312,22 @@ class CaptureManager:
         self.target = target
         if target is None:
             return
-        if not self.use_gdi:
+        if self.hide_border:
+            try:
+                if self._border_fails >= 2:
+                    raise RuntimeError("nicht verfügbar")
+                new = DuplicationSource(target, self.cfg["fps"], self._sink)
+                self._border_fails = 0
+            except Exception as e:
+                if target[0] == "window" and not win.window_alive(target[1]):
+                    self._retry_at = time.monotonic() + 0.3
+                    return
+                new = GdiSource(target, self.cfg["fps"], self._sink)
+                self._border_fails += 1
+                if self._border_fails == 1:
+                    self.on_message("Einfache Aufnahme", f"Die schnelle Aufnahme ohne Rand geht hier nicht ({e}). "
+                                    "SpdlyClips nutzt die einfache Aufnahme mit höchstens 30 Bildern pro Sekunde.")
+        elif not self.use_gdi:
             try:
                 new = WgcSource(target, self.cfg["fps"], self._sink)
             except Exception as e:
@@ -262,6 +357,11 @@ class CaptureManager:
                     self.on_pause(pause)
                 gone = target and target[0] == "window" and not win.window_alive(target[1])
                 dead = not gone and (self.source is None or self.source.finished)
+                if self.hide_border != self.cfg["hide_border"]:
+                    self.hide_border = self.cfg["hide_border"]
+                    self._border_fails = 0
+                    self._switch(None)
+                    self._retry_at = 0
                 if target != self.target or (target and dead and time.monotonic() > self._retry_at):
                     if dead and target == self.target:
                         self._retry_at = time.monotonic() + 1

@@ -95,6 +95,11 @@ def list_monitors():
     return [m for m in found if m]
 
 
+def shows_border():
+    """Windows 10 malt um jede Aufnahme einen gelben Rand, den Programme nicht abschalten können."""
+    return IS_WIN and sys.getwindowsversion().build < 20348
+
+
 def primary_monitor():
     mons = list_monitors()
     return next((m for m in mons if m.primary), mons[0] if mons else None)

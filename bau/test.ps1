@@ -64,6 +64,8 @@ Check (Test-Path $links) "Startmenü"
 Check (-not (Autostart)) "Kein Autostart ohne Zustimmung"
 Check (F10) "F10 speichert einen Clip"
 Update-Test
+& "$app\python\python.exe" -X utf8 bau/test_rand.py $app
+Check ($LASTEXITCODE -eq 0) "Aufnahme ohne gelben Rand"
 Check ((Entries).Count -eq 1) "Ein Eintrag unter Installierte Apps"
 Start-Process "$app\unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
 for ($i = 0; $i -lt 60 -and -not (Gone); $i++) { Start-Sleep 1 }
